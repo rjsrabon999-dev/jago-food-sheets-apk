@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jago Food Sheets - Advanced Cloud App</title>
+    
+    <!-- Firebase SDKs for Real-time Multi-Device Sync -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #1c1e21;
+            --border-color: #e4e6eb;
+            --input-bg: #ffffff;
+            --primary-color: #d35400;
+            --primary-hover: #e67e22;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #333333;
+            --input-bg: #2d2d2d;
+            --primary-color: #e67e22;
+            --primary-hover: #d35400;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 10px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 18px;
+            border-radius: 14px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            min-height: 92vh;
+            position: relative;
+        }
+
+        .top-bar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .toggle-btn {
+            background: var(--border-color);
+            color: var(--text-color);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .sync-status {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #27ae60;
+            color: white;
+            font-weight: bold;
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-color);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 5px;
+        }
+
+        .app-logo {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--primary-color);
+            background-color: #ffe6d5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 2px 8px rgba(211, 84, 0, 0.2);
+        }
+
+        .brand-header h1 {
+            color: var(--primary-color);
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-header p {
+            color: #7f8c8d;
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        .back-btn {
+            position: absolute;
+            left: 0;
+            top: 5px;
+            background: var(--primary-hover);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            display: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            z-index: 10;
+        }
+
+        .promo-display-box {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 280px;
+            background: linear-gradient(135deg, #c0392b, #d35400, #f39c12, #8e44ad, #2980b9);
+            background-size: 400% 400%;
+            animation: dynamicDashboardColors 6s ease infinite;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #ffd8b3;
+        }
+
+        @keyframes dynamicDashboardColors {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .promo-slider-content {
+            font-size: 26px;
+            font-weight: bold;
+            text-shadow: 0 3px 8px rgba(0,0,0,0.5);
+            transition: all 0.3s ease-in-out;
+            letter-spacing: 0.5px;
+        }
+
+        .promo-subtitle {
+            font-size: 14px;
+            margin-top: 10px;
+            opacity: 0.95;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 5px 16px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        .app-grid-menu {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .app-grid-menu {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+        }
+
+        .app-menu-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: all 0.2s ease;
+        }
+
+        .app-menu-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            border-color: var(--primary-color);
+        }
+
+        .app-icon-bubble {
+            width: 55px;
+            height: 55px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .app-menu-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        .bubble-blue { background: linear-gradient(135deg, #00c6ff, #0072ff); color: white; }
+        .bubble-orange { background: linear-gradient(135deg, #f7971e, #ffd200); color: white; }
+        .bubble-purple { background: linear-gradient(135deg, #8a2be2, #da70d6); color: white; }
+        .bubble-green { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; }
+        .bubble-cyan { background: linear-gradient(135deg, #2193b0, #6dd5ed); color: white; }
+        .bubble-pink { background: linear-gradient(135deg, #eb3349, #f45c43); color: white; }
+        .bubble-teal { background: linear-gradient(135deg, #00b09b, #96c93d); color: white; }
+        .bubble-red { background: linear-gradient(135deg, #ff416c, #ff4b2b); color: white; }
+
+        .price-board {
+            background: linear-gradient(135deg, #fff5ec 0%, #ffe6d5 100%);
+            border: 2px solid #ffd8b3;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .price-board h3 {
+            font-size: 15px;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px;
+        }
+
+        .price-item {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #e4e6eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .price-item input {
+            width: 70px;
+            padding: 3px 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: right;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .main-search-box {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .main-search-box input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--input-bg);
+            color: var(--text-color);
+            outline: none;
+            font-size: 14px;
+        }
+
+        .home-followup-dashboard {
+            background: linear-gradient(135deg, #fffaed 0%, #fff3cd 100%);
+            border: 2px solid #e74c3c;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.2);
+        }
+
+        .home-followup-dashboard h3 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #c0392b;
+            font-weight: bold;
+        }
+
+        .home-followup-list {
+            list-style: none;
+            max-height: 450px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .confirm-card-item {
+            background: linear-gradient(135deg, #fff9e6 0%, #ffeaa7 100%);
+            border: 2px solid #f1c40f;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .confirm-card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            color: #2c3e50;
+            font-size: 13px;
+        }
+
+        .confirm-card-info b {
+            font-size: 16px;
+            color: #2c3e50;
+        }
+
+        .red-phone-highlight {
+            color: #c0392b;
+            font-weight: bold;
+            font-size: 15px;
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .order-date-label {
+            font-size: 12px;
+            color: #444;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            font-weight: 500;
+        }
+
+        .card-actions-group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #fff5ec 0%, #ffebd9 100%);
+            border: 1px solid #ffd8b3;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 10px;
+            padding: 12px 15px;
+            color: #2c3e50;
+        }
+
+        .card h4 { font-size: 12px; color: #7f8c8d; text-transform: uppercase; margin-bottom: 5px; }
+        .card div { font-size: 20px; font-weight: bold; }
+
+        .sheets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .sheet-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sheet-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .sheet-thumb {
+            width: 100%;
+            height: 90px;
+            background: linear-gradient(135deg, #ffe6d5, #ffd8b3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            font-size: 32px;
+        }
+
+        .sheet-content {
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sheet-info h3 { font-size: 16px; margin-bottom: 4px; }
+        .sheet-info p { font-size: 12px; color: #7f8c8d; }
+
+        .delete-sheet-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+            cursor: pointer;
+            border: none;
+            z-index: 100;
+        }
+
+        #sheetView { display: none; }
+
+        .sheet-top-banner {
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(135deg, #d35400, #c0392b);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+            background: var(--input-bg);
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-group label { font-size: 12px; font-weight: bold; margin-bottom: 5px; }
+
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 9px 11px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 13px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            outline: none;
+        }
+
+        .btn-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+
+        button.btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            min-width: 130px;
+        }
+
+        .btn-add { background-color: #2ecc71; color: white; }
+        .btn-cancel-edit { background-color: #7f8c8d; color: white; display: none; }
+        .btn-export { background-color: var(--primary-hover); color: white; }
+        .btn-print { background-color: #16a085; color: white; }
+        .btn-confirm-action { background-color: #3498db; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; }
+
+        .edit-row-btn { background: #f39c12; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .delete-row-btn { background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; }
+
+        .call-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background-color: #e74c3c;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .wa-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background-color: #25D366;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .filter-panel {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-panel input, .filter-panel select {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--input-bg);
+            color: var(--text-color);
+        }
+
+        @media print {
+            body { background: white; color: black; }
+            .top-bar-controls, .brand-header, .promo-display-box, .app-grid-menu, .content-section, .fab, .edit-row-btn, .delete-row-btn, .main-search-box { display: none !important; }
+            .container { box-shadow: none; padding: 0; }
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 12px; }
+            .brand-header h1 { font-size: 22px; }
+            .back-btn { position: relative; width: 100%; margin-bottom: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="top-bar-controls">
+        <button class="toggle-btn" onclick="toggleDarkMode()">🌙 / ☀️ মোড</button>
+        <div id="syncIndicator" class="sync-status">☁️ অনলাইন সিঙ্ক একটিভ</div>
+    </div>
+
+    <div class="brand-header">
+        <button id="backBtn" class="back-btn" onclick="showHome()">← মূল হোম পেজে ফিরুন</button>
+
+        <div class="logo-container">
+            <div class="app-logo">🌶️</div>
+            <div>
+                <h1 id="headerTitle">Jago Food</h1>
+                <p id="headerSub">অনলাইন মসলা ব্যবসা ক্লাউড সিস্টেম</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN VIEW / HOME -->
+    <div id="homeView">
+        <div class="promo-display-box">
+            <div id="promoTextDisplay" class="promo-slider-content">Jago Food</div>
+            <div class="promo-subtitle">✨ প্রিমিয়াম কোয়ালিটি 100% গ্যারান্টি ✨</div>
+        </div>
+
+        <div class="app-grid-menu">
+            <div class="app-menu-card" onclick="openSection('filesSection', 'অ্যাড কাস্টমার')">
+                <div class="app-icon-bubble bubble-blue">📁</div>
+                <div class="app-menu-title">অ্যাড কাস্টমার</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('followupSection', 'ফলাফল ও ফিডব্যাক')">
+                <div class="app-icon-bubble bubble-orange">⭐</div>
+                <div class="app-menu-title">ফলাফল ও ফিডব্যাক</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('wholesaleSection', 'পাইকারি মূল্য')">
+                <div class="app-icon-bubble bubble-purple">🏷️</div>
+                <div class="app-menu-title">পাইকারি মূল্য</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('retailSection', 'খুচরা মূল্য')">
+                <div class="app-icon-bubble bubble-green">🛒</div>
+                <div class="app-menu-title">খুচরা মূল্য</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('wholesaleCustomerSection', 'অ্যাড পাইকারি কাস্টমার')">
+                <div class="app-icon-bubble bubble-blue">👥</div>
+                <div class="app-menu-title">অ্যাড পাইকারি কাস্টমার</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('confirmWholesaleSection', 'কনফার্ম পাইকারি কাস্টমার')">
+                <div class="app-icon-bubble bubble-purple">📋</div>
+                <div class="app-menu-title">কনফার্ম পাইকারি কাস্টমার</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('pendingCustomerSection', 'পেন্ডিং কাস্টোমার')">
+                <div class="app-icon-bubble bubble-red">⏳</div>
+                <div class="app-menu-title">পেন্ডিং কাস্টোমার</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('confirmPendingCustomerSection', 'কনফার্ম পেন্ডিং কাস্টোমার')">
+                <div class="app-icon-bubble bubble-teal">📝</div>
+                <div class="app-menu-title">কনফার্ম পেন্ডিং কাস্টোমার</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('featuresSection', 'অ্যাপসের বিশেষত্ব')">
+                <div class="app-icon-bubble bubble-pink">📱</div>
+                <div class="app-menu-title">অ্যাপসের বিশেষত্ব</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('monthlyReportSection', 'মাসিক রিপোর্ট')">
+                <div class="app-icon-bubble bubble-green">📊</div>
+                <div class="app-menu-title">মাসিক রিপোর্ট</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('deliveryChargeSection', 'ডেলিভারি চার্জ হিসাব')">
+                <div class="app-icon-bubble bubble-cyan">🚚</div>
+                <div class="app-menu-title">ডেলিভারি চার্জ হিসাব</div>
+            </div>
+            <div class="app-menu-card" onclick="openSection('confirmFilesSection', 'কনফার্ম ফাইল')">
+                <div class="app-icon-bubble bubble-teal">✅</div>
+                <div class="app-menu-title">কনফার্ম ফাইল</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ১. অ্যাড কাস্টমার (ফাইল ম্যানেজার) -->
+    <div id="filesSection" class="content-section" style="display: none;">
+        <div class="main-search-box">
+            <input type="text" id="mainSheetSearch" placeholder="🔍 নির্দিষ্ট ফাইলের নাম দিয়ে খুঁজুন..." oninput="renderHomeFiles()">
+        </div>
+        <h2 style="font-size: 16px; margin-bottom: 12px;">আপনার তৈরি করা সকল ফাইল বা শিট (এন্ট্রি করার জন্য ফাইল খুলুন):</h2>
+        <div id="sheetsList" class="sheets-grid"></div>
+        <button class="fab" onclick="createNewSheet()">+</button>
+    </div>
+
+    <!-- ২. ফলাফল ও ফিডব্যাক -->
+    <div id="followupSection" class="content-section" style="display: none;">
+        <div class="home-followup-dashboard">
+            <h3>🔔 আজকের কল / ফলো-আপ / ফিডব্যাক এলার্ট ড্যাশবোর্ড:</h3>
+            <div id="homeFollowupList" class="home-followup-list"></div>
+        </div>
+    </div>
+
+    <!-- ৩. পাইকারি মূল্য তালিকা -->
+    <div id="wholesaleSection" class="content-section" style="display: none;">
+        <div class="price-board">
+            <h3>📦 পাইকারি পণ্যের মূল্য তালিকা (পরিবর্তনযোগ্য)</h3>
+            <div class="price-grid" id="wholesalePriceGrid"></div>
+        </div>
+    </div>
+
+    <!-- ৪. খুচরা মূল্য তালিকা -->
+    <div id="retailSection" class="content-section" style="display: none;">
+        <div class="price-board">
+            <h3>🛍️ খুচরা পণ্যের মূল্য তালিকা (পরিবর্তনযোগ্য)</h3>
+            <div class="price-grid" id="retailPriceGrid"></div>
+        </div>
+    </div>
+
+    <!-- ৫. অ্যাড পাইকারি কাস্টমার -->
+    <div id="wholesaleCustomerSection" class="content-section" style="display: none;">
+        <h2 style="font-size: 16px; margin-bottom: 15px; color: var(--primary-color);">📝 নতুন পাইকারি কাস্টমার এন্ট্রি (খোলা জিনিস ও বিবরণ):</h2>
+        <form id="wcForm">
+            <input type="hidden" id="wcEditIndex" value="-1">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>তারিখ (Date)</label>
+                    <input type="date" id="wcDate" required>
+                </div>
+                <div class="form-group">
+                    <label>কাস্টমারের নাম</label>
+                    <input type="text" id="wcName" placeholder="কাস্টমারের নাম লিখুন" required>
+                </div>
+                <div class="form-group">
+                    <label>কাস্টমারের ফোন নাম্বার</label>
+                    <input type="tel" id="wcNumber" placeholder="ফোন নাম্বার" required>
+                </div>
+                <div class="form-group">
+                    <label>কাস্টমারের সব খোলা জিনিস (পণ্য ও পরিমাণ)</label>
+                    <input type="text" id="wcRequirement" placeholder="যেমন: মরিচ গুঁড়া ৫ কেজি, হলুদ ২ কেজি..." required>
+                </div>
+                <div class="form-group">
+                    <label>নিশ্চয়তার পার্সেন্টেজ (সিওর কত %?)</label>
+                    <select id="wcPercentage" required>
+                        <option value="">পার্সেন্টেজ সিলেক্ট করুন</option>
+                        <option value="10%">১০% সিওর</option>
+                        <option value="20%">২০% সিওর</option>
+                        <option value="30%">৩০% সিওর</option>
+                        <option value="40%">৪০% সিওর</option>
+                        <option value="50%">৫০% সিওর</option>
+                        <option value="60%">৬০% সিওর</option>
+                        <option value="70%">৭০% সিওর</option>
+                        <option value="80%">৮০% সিওর</option>
+                        <option value="90%">৯০% সিওর</option>
+                        <option value="100%">১০০% সিওর</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>কল বা ফলোআপ দেওয়ার তারিখ</label>
+                    <input type="date" id="wcFollowupDate" required>
+                </div>
+                <div class="form-group full-width">
+                    <label>কী কথা হয়েছে (বিস্তারিত নোট/কথা)</label>
+                    <textarea id="wcNotes" rows="2" placeholder="কাস্টমারের সাথে আলোচনার বিস্তারিত বিষয়..."></textarea>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button type="submit" id="wcSubmitBtn" class="btn btn-add">কাস্টমার তথ্য সেভ করুন</button>
+                <button type="button" id="wcCancelBtn" class="btn btn-cancel-edit" onclick="resetWcForm()" style="display:none;">বাতিল করুন</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- কনফার্ম পাইকারি কাস্টমার -->
+    <div id="confirmWholesaleSection" class="content-section" style="display: none;">
+        <div class="summary-cards">
+            <div class="card">
+                <h4>মোট পাইকারি কাস্টমার</h4>
+                <div id="wcSumCount">0 জন</div>
+            </div>
+        </div>
+
+        <div class="filter-panel">
+            <input type="text" id="wcSearchInput" placeholder="🔍 নাম বা ফোন নাম্বার দিয়ে খুঁজুন..." oninput="renderWcTable()">
+        </div>
+
+        <div class="home-followup-list" id="wcTableBody" style="background:transparent; border:none; box-shadow:none;"></div>
+
+        <!-- পাইকারি কাস্টমার এডিট করার ফরম -->
+        <form id="wcEditInlineForm" style="display:none; margin-top:20px; background:var(--input-bg); padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+            <input type="hidden" id="wcInlineEditIndex" value="-1">
+            <h3 style="margin-bottom: 10px; color:var(--primary-color);">পাইকারি কাস্টমার তথ্য এডিট করুন:</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>তারিখ (Date)</label>
+                    <input type="date" id="edWcDate" required>
+                </div>
+                <div class="form-group">
+                    <label>কাস্টমারের নাম</label>
+                    <input type="text" id="edWcName" required>
+                </div>
+                <div class="form-group">
+                    <label>ফোন নাম্বার</label>
+                    <input type="tel" id="edWcNumber" required>
+                </div>
+                <div class="form-group">
+                    <label>খোলা জিনিস (পণ্য ও পরিমাণ)</label>
+                    <input type="text" id="edWcRequirement" required>
+                </div>
+                <div class="form-group">
+                    <label>সিওর পার্সেন্টেজ</label>
+                    <select id="edWcPercentage" required>
+                        <option value="10%">১০% সিওর</option>
+                        <option value="20%">২০% সিওর</option>
+                        <option value="30%">৩০% সিওর</option>
+                        <option value="40%">৪০% সিওর</option>
+                        <option value="50%">৫০% সিওর</option>
+                        <option value="60%">৬০% সিওর</option>
+                        <option value="70%">৭০% সিওর</option>
+                        <option value="80%">৮০% সিওর</option>
+                        <option value="90%">৯০% সিওর</option>
+                        <option value="100%">১০০% সিওর</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ফলোআপ তারিখ</label>
+                    <input type="date" id="edWcFollowupDate" required>
+                </div>
+                <div class="form-group full-width">
+                    <label>নোট</label>
+                    <textarea id="edWcNotes" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-add" onclick="saveWcInlineEdit()">আপডেট করুন</button>
+                <button type="button" class="btn btn-cancel-edit" style="display:inline-block;" onclick="hideWcInlineEdit()">বাতিল করুন</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- পেন্ডিং কাস্টোমার সেকশন -->
+    <div id="pendingCustomerSection" class="content-section" style="display: none;">
+        <h2 style="font-size: 16px; margin-bottom: 15px; color: var(--primary-color);">⏳ নতুন পেন্ডিং কাস্টমার এন্ট্রি (কখন নিবে তা নোট করুন):</h2>
+        <form id="pcForm">
+            <input type="hidden" id="pcEditIndex" value="-1">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>তারিখ (Date)</label>
+                    <input type="date" id="pcDate" required>
+                </div>
+                <div class="form-group">
+                    <label>কাস্টমারের নাম</label>
+                    <input type="text" id="pcName" placeholder="কাস্টমারের নাম লিখুন" required>
+                </div>
+                <div class="form-group">
+                    <label>কাস্টমারের ফোন নাম্বার</label>
+                    <input type="tel" id="pcNumber" placeholder="ফোন নাম্বার" required>
+                </div>
+                <div class="form-group">
+                    <label>পণ্য ও পরিমাণ (কী নিতে চায়)</label>
+                    <input type="text" id="pcRequirement" placeholder="যেমন: ১ কেজি মরিচ গুঁড়া..." required>
+                </div>
+                <div class="form-group">
+                    <label>কল করার তারিখ বা সময় (ফলো-আপ)</label>
+                    <input type="date" id="pcFollowupDate" required>
+                </div>
+                <div class="form-group full-width">
+                    <label>কেন নিবে না / বিস্তারিত নোট (যেমন: ২-৩ দিন পরে নিবে / ১০ মিনিট বা ১ ঘন্টা পরে কল দিতে বলেছে)</label>
+                    <textarea id="pcNotes" rows="2" placeholder="কাস্টমারের সাথে আলোচনার বিস্তারিত নোট..."></textarea>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button type="submit" id="pcSubmitBtn" class="btn btn-add">পেন্ডিং কাস্টমার সেভ করুন</button>
+                <button type="button" id="pcCancelBtn" class="btn btn-cancel-edit" onclick="resetPcForm()" style="display:none;">বাতিল করুন</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- কনফার্ম পেন্ডিং কাস্টোমার সেকশন -->
+    <div id="confirmPendingCustomerSection" class="content-section" style="display: none;">
+        <div class="summary-cards">
+            <div class="card">
+                <h4>মোট পেন্ডিং কাস্টমার</h4>
+                <div id="pcSumCount">0 জন</div>
+            </div>
+        </div>
+
+        <div class="filter-panel">
+            <input type="text" id="pcSearchInput" placeholder="🔍 নাম বা ফোন নাম্বার দিয়ে খুঁজুন..." oninput="renderPcTable()">
+        </div>
+
+        <div class="home-followup-list" id="pcTableBody" style="background:transparent; border:none; box-shadow:none;"></div>
+    </div>
+
+    <!-- ৬. অ্যাপসের বিশেষত্ব -->
+    <div id="featuresSection" class="content-section" style="display: none;">
+        <div style="background: linear-gradient(135deg, #fff5ec 0%, #ffe6d5 100%); border: 2px solid #ffd8b3; border-radius: 12px; padding: 20px; line-height: 1.8;">
+            <h3 style="color: var(--primary-color); margin-bottom: 15px; font-size: 18px;">📱 Jago Food ক্লাউড অ্যাপের বিশেষত্ব ও কার্যাবলী:</h3>
+            <ul style="margin-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
+                <li><b>অ্যাড কাস্টমার:</b> নতুন খুচরা কাস্টমার ও তাদের অর্ডারের তথ্য এন্ট্রি ও পরিচালনা করা।</li>
+                <li><b>অ্যাড পাইকারি কাস্টমার:</b> নতুন পাইকারি কাস্টমারের সব খোলা জিনিস এবং বিবরণসহ এন্ট্রি নেওয়া।</li>
+                <li><b>কনফার্ম পাইকারি কাস্টমার:</b> পাইকারি কাস্টমারদের সমস্ত তথ্য ও হিসাব ১, ২, ৩ সিরিয়াল নম্বর সহ সাজানো ও যোগাযোগ করা।</li>
+                <li><b>পেন্ডিং কাস্টোমার:</b> কাস্টমার নির্দিষ্ট সময়ে না নিয়ে পরে (যেমন: ১০ মিনিট, ১ ঘণ্টা বা ২-৩ দিন পর) নিতে চাইলে তার নোট ও সময় লিখে রাখা।</li>
+                <li><b>কনফার্ম পেন্ডিং কাস্টোমার:</b> পেন্ডিং কাস্টমারদের তালিকা দেখা এবং এক ক্লিকে কনফার্ম করা।</li>
+                <li><b>খুচরা ও পাইকারি মূল্য তালিকা:</b> মরিচ গুঁড়া, হলুদ গুঁড়া, ধনিয়া গুঁড়া, জিরা গুঁড়া, শাহী মসলা, সরিষার তেল, ঘি, শুটকি মাছ এবং কম্বো প্যাকেজ ১, ২, ৩ এর মূল্য তালিকা পরিবর্তন ও ব্যবস্থাপনা।</li>
+                <li><b>ফলাফল ও ফিডব্যাক:</b> প্রতিদিনের ফলো-আপ, কল ও ফিডব্যাকের এলার্ট ড্যাশবোর্ড।</li>
+                <li><b>মাসিক রিপোর্ট ও ডেলিভারি চার্জ:</b> ডেলিভারি চার্জ বাদ দিয়ে আসল টাকার হিসাব এবং মোট ডেলিভারি চার্জের হিসাব।</li>
+                <li><b>কনফার্ম ফাইল:</b> কনফার্ম হওয়া ফাইলসমূহ দেখা, প্রিন্ট, পিডিএফ এবং Excel/CSV এক্সপোর্ট করার সুবিধা।</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ৭. মাসিক রিপোর্ট -->
+    <div id="monthlyReportSection" class="content-section" style="display: none;">
+        <div class="main-search-box">
+            <input type="text" id="monthlySearchInput" placeholder="🔍 ফাইলের নাম লিখে সার্চ করুন..." oninput="renderMonthlyReport()">
+        </div>
+        <h2 style="font-size: 16px; margin-bottom: 15px;">📊 মাসিক রিপোর্ট (ডেলিভারি চার্জ বাদ দিয়ে আসল টাকার হিসাব):</h2>
+        <div id="monthlyReportCardsGrid" class="sheets-grid"></div>
+    </div>
+
+    <!-- ৮. ডেলিভারি চার্জ হিসাব -->
+    <div id="deliveryChargeSection" class="content-section" style="display: none;">
+        <div class="main-search-box">
+            <input type="text" id="deliverySearchInput" placeholder="🔍 ফাইলের নাম লিখে সার্চ করুন..." oninput="renderDeliveryChargeSection()">
+        </div>
+        <h2 style="font-size: 16px; margin-bottom: 15px;">🚚 ডেলিভারি চার্জ হিসাব:</h2>
+        <div id="deliveryChargeCardsGrid" class="sheets-grid"></div>
+    </div>
+
+    <!-- ৯. কনফার্ম ফাইল -->
+    <div id="confirmFilesSection" class="content-section" style="display: none;">
+        <div class="main-search-box">
+            <input type="text" id="confirmSearchInput" placeholder="🔍 কনফার্ম ফাইল খুঁজুন..." oninput="renderConfirmFilesSection()">
+        </div>
+        <h2 style="font-size: 16px; margin-bottom: 15px;">✅ কনফার্ম হওয়া ফাইলসমূহ:</h2>
+        <div id="confirmFilesGrid" class="sheets-grid"></div>
+    </div>
+
+    <!-- SHEET VIEW -->
+    <div id="sheetView" style="display: none;">
+        <div class="sheet-top-banner" id="sheetBannerTitle">
+            ফাইল নাম - কাস্টমার অর্ডার এন্ট্রি
+        </div>
+
+        <form id="sheetForm">
+            <input type="hidden" id="editIndex" value="-1">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Date (তারিখ)</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div class="form-group">
+                    <label>Name (নাম)</label>
+                    <input type="text" id="name" placeholder="গ্রাহকের নাম" required>
+                </div>
+                <div class="form-group">
+                    <label>Number (মোবাইল নম্বর)</label>
+                    <input type="tel" id="number" placeholder="ফোন নম্বর" required>
+                </div>
+                <div class="form-group">
+                    <label>Order Status (স্ট্যাটাস)</label>
+                    <select id="orderStatus">
+                        <option value="Confirmed" selected>Confirmed</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Shipped">Shipped</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Price (মূল্য - ৳)</label>
+                    <input type="number" id="price" placeholder="টাকার পরিমাণ" required>
+                </div>
+                <div class="form-group">
+                    <label>Delivery Charge (ডেলিভারি চার্জ - ৳)</label>
+                    <input type="number" id="deliveryCharge" placeholder="ডেলিভারি চার্জ" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Poriman (পরিমাণ - যেমন: 2 Kg)</label>
+                    <input type="text" id="poriman" placeholder="পরিমাণ/কেজি" required>
+                </div>
+                <div class="form-group">
+                    <label>Repeat Parcel</label>
+                    <select id="repeatParcel">
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Repeat Customer</label>
+                    <select id="repeatCustomer">
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Followup Date (ফলোআপ তারিখ)</label>
+                    <input type="date" id="followupDate">
+                </div>
+                <div class="form-group">
+                    <label>Feedback Date (ফিডব্যাক তারিখ)</label>
+                    <input type="date" id="feedbackDate">
+                </div>
+                <div class="form-group full-width">
+                    <label>Delivery Address (কাস্টমারের ফুল অ্যাড্রেস)</label>
+                    <textarea id="address" rows="2" placeholder="কাস্টমারের সম্পূর্ণ ঠিকানা..."></textarea>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" id="submitBtn" class="btn btn-add">অর্ডার যুক্ত করুন</button>
+                <button type="button" id="cancelEditBtn" class="btn btn-cancel-edit" onclick="resetForm()">বাতিল করুন</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- CONFIRM SHEET VIEW -->
+    <div id="confirmSheetView" style="display: none;">
+        <div class="sheet-top-banner" id="confirmSheetBannerTitle">
+            ফাইল নাম - কাস্টমার অর্ডার সমূহ
+        </div>
+
+        <form id="confirmEditForm" style="display:none; margin-bottom: 15px; background:var(--input-bg); padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+            <input type="hidden" id="cEditIndex" value="-1">
+            <h3 style="margin-bottom: 10px; color:var(--primary-color);">অর্ডার তথ্য এডিট করুন:</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Date (তারিখ)</label>
+                    <input type="date" id="cDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Name (নাম)</label>
+                    <input type="text" id="cName" required>
+                </div>
+                <div class="form-group">
+                    <label>Number (মোবাইল নম্বর)</label>
+                    <input type="tel" id="cNumber" required>
+                </div>
+                <div class="form-group">
+                    <label>Order Status (স্ট্যাটাস)</label>
+                    <select id="cOrderStatus">
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Shipped">Shipped</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Price (মূল্য - ৳)</label>
+                    <input type="number" id="cPrice" required>
+                </div>
+                <div class="form-group">
+                    <label>Delivery Charge (ডেলিভারি চার্জ - ৳)</label>
+                    <input type="number" id="cDeliveryCharge">
+                </div>
+                <div class="form-group">
+                    <label>Poriman (পরিমাণ)</label>
+                    <input type="text" id="cPoriman" required>
+                </div>
+                <div class="form-group">
+                    <label>Followup Date</label>
+                    <input type="date" id="cFollowupDate">
+                </div>
+                <div class="form-group">
+                    <label>Feedback Date</label>
+                    <input type="date" id="cFeedbackDate">
+                </div>
+                <div class="form-group full-width">
+                    <label>Delivery Address</label>
+                    <textarea id="cAddress" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="button" class="btn btn-add" onclick="saveConfirmEdit()">আপডেট করুন</button>
+                <button type="button" class="btn btn-cancel-edit" style="display:inline-block;" onclick="hideConfirmEdit()">বাতিল করুন</button>
+            </div>
+        </form>
+
+        <div class="filter-panel">
+            <input type="text" id="confirmSearchInputTable" placeholder="🔍 নাম বা ফোন নম্বর দিয়ে খুঁজুন..." oninput="renderConfirmSheetTable()">
+            <select id="confirmFilterStatus" onchange="renderConfirmSheetTable()">
+                <option value="All">সকল স্ট্যাটাস (All Status)</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Pending">Pending</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+            <button type="button" class="btn btn-print" style="max-width: 150px;" onclick="window.print()">🖨️ প্রিন্ট / PDF</button>
+            <button type="button" class="btn btn-export" style="max-width: 160px;" onclick="exportCSV()">Excel/CSV এক্সপোর্ট</button>
+        </div>
+
+        <div id="confirmCardContainer"></div>
+    </div>
+
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "__KEY_1__",
+        authDomain: "jago-food.firebaseapp.com",
+        projectId: "jago-food",
+        storageBucket: "jago-food.firebasestorage.app",
+        messagingSenderId: "818556579847",
+        appId: "1:818556579847:web:8da5d6f712391870e2faa2",
+        measurementId: "G-9HSBS6B075"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const docId = "jago_food_global_cloud_database"; 
+
+    let jagoAppData = {
+        darkMode: false,
+        sheets: {},
+        wholesaleCustomers: [],
+        pendingCustomers: [],
+        wholesalePrices: {
+            "মরিচের গুঁড়া": 350,
+            "হলুদ গুঁড়া": 250,
+            "ধনিয়া গুঁড়া": 180,
+            "জিরা গুঁড়া": 550,
+            "শাহী মসলা": 800,
+            "সরিষার তেল": 220,
+            "ঘি": 1100,
+            "শুটকি মাছ": 600
+        },
+        retailPrices: {
+            "মরিচের গুঁড়া": 400,
+            "হলুদ গুঁড়া": 300,
+            "ধনিয়া গুঁড়া": 220,
+            "জিরা গুঁড়া": 600,
+            "শাহী মসলা": 900,
+            "সরিষার তেল": 250,
+            "ঘি": 1250,
+            "শুটকি মাছ": 700,
+            "কম্বো প্যাকেজ ১": 1200,
+            "কম্বো প্যাকেজ ২": 1700,
+            "কম্বো প্যাকেজ ৩": 2200
+        }
+    };
+
+    let activeSheetId = null;
+
+    const promoItems = [
+        "Jago Food",
+        "🌶️ খাঁটি সরিষার তেল",
+        "🍯 অরজিনাল মিষ্টি কাটার ঘি",
+        "🐟 খাঁটি শুকনা মাছ",
+        "🌿 খাঁটি মসলা-পাতি",
+        "🧄 খাঁটি ও টাটকা মরিচ গুঁড়া",
+        "🌾 প্রিমিয়াম ঘরোয়া হলুদ গুঁড়া",
+        "🧅 সুগন্ধযুক্ত ধনিয়া গুঁড়া",
+        "📦 স্পেশাল কম্বো মসলা প্যাক"
+    ];
+    let currentPromoIndex = 0;
+
+    function startPromoSlider() {
+        const displayEl = document.getElementById('promoTextDisplay');
+        if (!displayEl) return;
+        setInterval(() => {
+            currentPromoIndex = (currentPromoIndex + 1) % promoItems.length;
+            displayEl.style.opacity = 0;
+            setTimeout(() => {
+                displayEl.innerText = promoItems[currentPromoIndex];
+                displayEl.style.opacity = 1;
+            }, 200);
+        }, 1800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        startPromoSlider();
+        document.getElementById('wcDate').valueAsDate = new Date();
+        document.getElementById('wcFollowupDate').valueAsDate = new Date();
+        document.getElementById('pcDate').valueAsDate = new Date();
+        document.getElementById('pcFollowupDate').valueAsDate = new Date();
+    });
+
+    db.collection("app_data").doc(docId).onSnapshot((doc) => {
+        if (doc.exists) {
+            const data = doc.data();
+            jagoAppData.darkMode = data.darkMode || false;
+            jagoAppData.sheets = data.sheets || {};
+            jagoAppData.wholesaleCustomers = data.wholesaleCustomers || [];
+            jagoAppData.pendingCustomers = data.pendingCustomers || [];
+            
+            if (data.wholesalePrices) {
+                jagoAppData.wholesalePrices = Object.assign({}, jagoAppData.wholesalePrices, data.wholesalePrices);
+            }
+            
+            if (data.retailPrices) {
+                jagoAppData.retailPrices = Object.assign({}, jagoAppData.retailPrices, data.retailPrices);
+            }
+            
+            if (jagoAppData.darkMode) {
+                document.body.classList.add('dark-mode');
+            } else {
+                document.body.classList.remove('dark-mode');
+            }
+
+            if (activeSheetId) {
+                if (document.getElementById('confirmSheetView').style.display === 'block') {
+                    renderConfirmSheetTable();
+                }
+            } else {
+                if (document.getElementById('followupSection').style.display === 'block') {
+                    renderHomeGlobalFollowups();
+                } else if (document.getElementById('monthlyReportSection').style.display === 'block') {
+                    renderMonthlyReport();
+                } else if (document.getElementById('deliveryChargeSection').style.display === 'block') {
+                    renderDeliveryChargeSection();
+                } else if (document.getElementById('filesSection').style.display === 'block') {
+                    renderHomeFiles();
+                } else if (document.getElementById('confirmFilesSection').style.display === 'block') {
+                    renderConfirmFilesSection();
+                } else if (document.getElementById('confirmWholesaleSection').style.display === 'block') {
+                    renderWcTable();
+                } else if (document.getElementById('confirmPendingCustomerSection').style.display === 'block') {
+                    renderPcTable();
+                } else if (document.getElementById('wholesaleSection').style.display === 'block' || document.getElementById('retailSection').style.display === 'block') {
+                    renderPriceBoards();
+                }
+            }
+        }
+    }, (error) => {
+        console.error("Cloud Sync Error: ", error);
+        document.getElementById('syncIndicator').innerText = "⚠️ অফলাইন মোড";
+        document.getElementById('syncIndicator').style.background = "#e74c3c";
+    });
+
+    function saveToCloud() {
+        db.collection("app_data").doc(docId).set(jagoAppData)
+        .then(() => {
+            console.log("Cloud Updated Successfully!");
+        })
+        .catch((error) => {
+            console.error("Error writing to cloud: ", error);
+            alert("ইন্টারনেট কানেকশন চেক করুন! ক্লাউডে সেভ হয়নি।");
+        });
+    }
+
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        jagoAppData.darkMode = document.body.classList.contains('dark-mode');
+        saveToCloud();
+    }
+
+    function openSection(sectionId, titleText) {
+        document.getElementById('homeView').style.display = 'none';
+        document.getElementById('sheetView').style.display = 'none';
+        document.getElementById('confirmSheetView').style.display = 'none';
+
+        const sections = document.querySelectorAll('.content-section');
+        sections.forEach(sec => sec.style.display = 'none');
+
+        document.getElementById(sectionId).style.display = 'block';
+        document.getElementById('backBtn').style.display = 'block';
+        document.getElementById('headerTitle').innerText = titleText;
+        document.getElementById('headerSub').innerText = 'Jago Food ক্লাউড সিস্টেম';
+
+        if (sectionId === 'followupSection') {
+            renderHomeGlobalFollowups();
+        } else if (sectionId === 'wholesaleSection' || sectionId === 'retailSection') {
+            renderPriceBoards();
+        } else if (sectionId === 'confirmWholesaleSection') {
+            renderWcTable();
+        } else if (sectionId === 'confirmPendingCustomerSection') {
+            renderPcTable();
+        } else if (sectionId === 'filesSection') {
+            renderHomeFiles();
+        } else if (sectionId === 'monthlyReportSection') {
+            renderMonthlyReport();
+        } else if (sectionId === 'deliveryChargeSection') {
+            renderDeliveryChargeSection();
+        } else if (sectionId === 'confirmFilesSection') {
+            renderConfirmFilesSection();
+        }
+    }
+
+    function showHome() {
+        activeSheetId = null;
+        document.getElementById('homeView').style.display = 'block';
+        document.getElementById('sheetView').style.display = 'none';
+        document.getElementById('confirmSheetView').style.display = 'none';
+        
+        const sections = document.querySelectorAll('.content-section');
+        sections.forEach(sec => sec.style.display = 'none');
+
+        document.getElementById('backBtn').style.display = 'none';
+        document.getElementById('headerTitle').innerText = 'Jago Food';
+        document.getElementById('headerSub').innerText = 'অনলাইন মসলা ব্যবসা ক্লাউড সিস্টেম';
+    }
+
+    function renderPriceBoards() {
+        const wsGrid = document.getElementById('wholesalePriceGrid');
+        if (wsGrid) {
+            wsGrid.innerHTML = '';
+            Object.keys(jagoAppData.wholesalePrices).forEach(prod => {
+                const price = jagoAppData.wholesalePrices[prod];
+                const div = document.createElement('div');
+                div.className = 'price-item';
+                div.innerHTML = `<span>${prod}</span> <input type="number" value="${price}" onchange="updatePrice('wholesale', '${prod}', this.value)"> ৳`;
+                wsGrid.appendChild(div);
+            });
+        }
+
+        const rtGrid = document.getElementById('retailPriceGrid');
+        if (rtGrid) {
+            rtGrid.innerHTML = '';
+            
+            const standardRetailKeys = Object.keys(jagoAppData.retailPrices).filter(k => !k.includes('কম্বো প্যাকেজ'));
+            standardRetailKeys.forEach(prod => {
+                const price = jagoAppData.retailPrices[prod];
+                const div = document.createElement('div');
+                div.className = 'price-item';
+                div.innerHTML = `<span>${prod}</span> <input type="number" value="${price}" onchange="updatePrice('retail', '${prod}', this.value)"> ৳`;
+                rtGrid.appendChild(div);
+            });
+
+            ['কম্বো প্যাকেজ ১', 'কম্বো প্যাকেজ ২', 'কম্বো প্যাকেজ ৩'].forEach(combo => {
+                if (jagoAppData.retailPrices[combo] !== undefined) {
+                    const price = jagoAppData.retailPrices[combo];
+                    const div = document.createElement('div');
+                    div.className = 'price-item';
+                    div.innerHTML = `<span>${combo}</span> <input type="number" value="${price}" onchange="updatePrice('retail', '${combo}', this.value)"> ৳`;
+                    rtGrid.appendChild(div);
+                }
+            });
+        }
+    }
+
+    function updatePrice(type, product, newPrice) {
+        const val = Number(newPrice);
+        if (type === 'wholesale') {
+            jagoAppData.wholesalePrices[product] = val;
+        } else {
+            jagoAppData.retailPrices[product] = val;
+        }
+        saveToCloud();
+    }
+
+    // পাইকারি কাস্টমার সাবমিট
+    document.getElementById('wcForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const item = {
+            date: document.getElementById('wcDate').value,
+            name: document.getElementById('wcName').value,
+            number: document.getElementById('wcNumber').value,
+            requirement: document.getElementById('wcRequirement').value,
+            percentage: document.getElementById('wcPercentage').value,
+            followupDate: document.getElementById('wcFollowupDate').value,
+            notes: document.getElementById('wcNotes').value
+        };
+
+        jagoAppData.wholesaleCustomers.push(item);
+        saveToCloud();
+        alert('পাইকারি কাস্টমার সফলভাবে সেভ হয়েছে! হিসাব দেখতে "কনফার্ম পাইকারি কাস্টমার" অপশনে যান।');
+        document.getElementById('wcForm').reset();
+        document.getElementById('wcDate').valueAsDate = new Date();
+        document.getElementById('wcFollowupDate').valueAsDate = new Date();
+    });
+
+    function resetWcForm() {
+        document.getElementById('wcForm').reset();
+        document.getElementById('wcDate').valueAsDate = new Date();
+        document.getElementById('wcFollowupDate').valueAsDate = new Date();
+    }
+
+    function renderWcTable() {
+        const container = document.getElementById('wcTableBody');
+        if (!container) return;
+        container.innerHTML = '';
+        const search = (document.getElementById('wcSearchInput') ? document.getElementById('wcSearchInput').value : '').toLowerCase();
+        let count = 0;
+
+        (jagoAppData.wholesaleCustomers || []).forEach((item, index) => {
+            if (item.name.toLowerCase().includes(search) || item.number.includes(search)) {
+                count++;
+                const waPhone = formatPhoneForWA(item.number);
+                const msg = encodeURIComponent(`আসসালামু আলাইকুম ${item.name} ভাই,\nJago Food থেকে যোগাযোগ করা হচ্ছে। আপনার পাইকারি রিকোয়েস্ট: ${item.requirement}. ধন্যবাদ!`);
+
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'confirm-card-item';
+                cardDiv.innerHTML = `
+                    <div class="confirm-card-info">
+                        <div><b>• ${count}. ${item.name}</b></div>
+                        <div><span class="red-phone-highlight">📞 ${item.number}</span></div>
+                        <div><span class="order-date-label">🛒 তারিখ: ${item.date}</span></div>
+                        <div style="font-size:12px; color:#444;">খোলা জিনিস: <b>${item.requirement}</b> | সিওর: <b>${item.percentage || '-'}</b> | ফলোআপ: ${item.followupDate || '-'}</div>
+                        <div style="font-size:12px; color:#333;">নোট: ${item.notes || 'নেই'}</div>
+                    </div>
+                    <div class="card-actions-group">
+                        <a href="tel:${item.number}" class="call-btn">📞 Call</a>
+                        <a href="https://wa.me/${waPhone}?text=${msg}" target="_blank" class="wa-btn">💬 WA</a>
+                        <button class="edit-row-btn" onclick="editWcInline(${index})">Edit</button>
+                        <button class="delete-row-btn" onclick="deleteWc(${index})">Delete</button>
+                    </div>
+                `;
+                container.appendChild(cardDiv);
+            }
+        });
+
+        const sumCountEl = document.getElementById('wcSumCount');
+        if (sumCountEl) sumCountEl.innerText = count + ' জন';
+    }
+
+    function editWcInline(index) {
+        const item = jagoAppData.wholesaleCustomers[index];
+        document.getElementById('wcInlineEditIndex').value = index;
+        document.getElementById('edWcDate').value = item.date;
+        document.getElementById('edWcName').value = item.name;
+        document.getElementById('edWcNumber').value = item.number;
+        document.getElementById('edWcRequirement').value = item.requirement;
+        document.getElementById('edWcPercentage').value = item.percentage || '10%';
+        document.getElementById('edWcFollowupDate').value = item.followupDate || '';
+        document.getElementById('edWcNotes').value = item.notes || '';
+
+        document.getElementById('wcEditInlineForm').style.display = 'block';
+        window.scrollTo({ top: 100, behavior: 'smooth' });
+    }
+
+    function saveWcInlineEdit() {
+        const index = parseInt(document.getElementById('wcInlineEditIndex').value);
+        if (index < 0) return;
+
+        jagoAppData.wholesaleCustomers[index] = {
+            date: document.getElementById('edWcDate').value,
+            name: document.getElementById('edWcName').value,
+            number: document.getElementById('edWcNumber').value,
+            requirement: document.getElementById('edWcRequirement').value,
+            percentage: document.getElementById('edWcPercentage').value,
+            followupDate: document.getElementById('edWcFollowupDate').value,
+            notes: document.getElementById('edWcNotes').value
+        };
+
+        saveToCloud();
+        hideWcInlineEdit();
+        renderWcTable();
+    }
+
+    function hideWcInlineEdit() {
+        document.getElementById('wcEditInlineForm').style.display = 'none';
+        document.getElementById('wcInlineEditIndex').value = "-1";
+    }
+
+    function deleteWc(index) {
+        if (confirm('এই কাস্টমার তথ্যটি ডিলিট করতে চান?')) {
+            jagoAppData.wholesaleCustomers.splice(index, 1);
+            saveToCloud();
+            renderWcTable();
+        }
+    }
+
+    // পেন্ডিং কাস্টমার সাবমিট
+    document.getElementById('pcForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const item = {
+            date: document.getElementById('pcDate').value,
+            name: document.getElementById('pcName').value,
+            number: document.getElementById('pcNumber').value,
+            requirement: document.getElementById('pcRequirement').value,
+            followupDate: document.getElementById('pcFollowupDate').value,
+            notes: document.getElementById('pcNotes').value
+        };
+
+        jagoAppData.pendingCustomers.push(item);
+        saveToCloud();
+        alert('পেন্ডিং কাস্টমার সফলভাবে সেভ হয়েছে! দেখতে "কনফার্ম পেন্ডিং কাস্টোমার" অপশনে যান।');
+        document.getElementById('pcForm').reset();
+        document.getElementById('pcDate').valueAsDate = new Date();
+        document.getElementById('pcFollowupDate').valueAsDate = new Date();
+    });
+
+    function resetPcForm() {
+        document.getElementById('pcForm').reset();
+        document.getElementById('pcDate').valueAsDate = new Date();
+        document.getElementById('pcFollowupDate').valueAsDate = new Date();
+    }
+
+    function renderPcTable() {
+        const container = document.getElementById('pcTableBody');
+        if (!container) return;
+        container.innerHTML = '';
+        const search = (document.getElementById('pcSearchInput') ? document.getElementById('pcSearchInput').value : '').toLowerCase();
+        let count = 0;
+
+        (jagoAppData.pendingCustomers || []).forEach((item, index) => {
+            if (item.name.toLowerCase().includes(search) || item.number.includes(search)) {
+                count++;
+                const waPhone = formatPhoneForWA(item.number);
+                const msg = encodeURIComponent(`আসসালামু আলাইকুম ${item.name} ভাই,\nJago Food থেকে যোগাযোগ করা হচ্ছে। আপনার পেন্ডিং বিষয় নিয়ে কথা বলতে চাচ্ছিলাম। ধন্যবাদ!`);
+
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'confirm-card-item';
+                cardDiv.innerHTML = `
+                    <div class="confirm-card-info">
+                        <div><b>• ${count}. ${item.name}</b></div>
+                        <div><span class="red-phone-highlight">📞 ${item.number}</span></div>
+                        <div><span class="order-date-label">🛒 তারিখ: ${item.date}</span></div>
+                        <div style="font-size:12px; color:#444;">পণ্য: <b>${item.requirement}</b> | কল/ফলোআপ তারিখ: ${item.followupDate || '-'}</div>
+                        <div style="font-size:12px; color:#333;">নোট: ${item.notes || 'নেই'}</div>
+                    </div>
+                    <div class="card-actions-group">
+                        <a href="tel:${item.number}" class="call-btn">📞 Call</a>
+                        <a href="https://wa.me/${waPhone}?text=${msg}" target="_blank" class="wa-btn">💬 WA</a>
+                        <button class="btn-confirm-action" onclick="confirmPendingToNormal(${index})">কনফার্ম করুন</button>
+                        <button class="delete-row-btn" onclick="deletePc(${index})">Delete</button>
+                    </div>
+                `;
+                container.appendChild(cardDiv);
+            }
+        });
+
+        const sumCountEl = document.getElementById('pcSumCount');
+        if (sumCountEl) sumCountEl.innerText = count + ' জন';
+    }
+
+    function confirmPendingToNormal(index) {
+        const item = jagoAppData.pendingCustomers[index];
+        if (confirm(`${item.name} কাস্টমারকে কনফার্ম তালিকায় নিতে চান?`)) {
+            // পাইকারি কাস্টমার অথবা অন্য কোনো লিস্টে ট্রান্সফার করা যাবে অথবা সরাসরি কনফার্ম পাইকারিতে পাঠানো যায়
+            jagoAppData.wholesaleCustomers.push({
+                date: item.date,
+                name: item.name,
+                number: item.number,
+                requirement: item.requirement,
+                percentage: "100%",
+                followupDate: item.followupDate,
+                notes: "পেন্ডিং থেকে কনফার্ম: " + item.notes
+            });
+            jagoAppData.pendingCustomers.splice(index, 1);
+            saveToCloud();
+            renderPcTable();
+            alert('সফলভাবে কনফার্ম পাইকারি কাস্টমার তালিকায় যুক্ত করা হয়েছে!');
+        }
+    }
+
+    function deletePc(index) {
+        if (confirm('এই পেন্ডিং কাস্টমার তথ্যটি ডিলিট করতে চান?')) {
+            jagoAppData.pendingCustomers.splice(index, 1);
+            saveToCloud();
+            renderPcTable();
+        }
+    }
+
+    function renderHomeGlobalFollowups() {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const listContainer = document.getElementById('homeFollowupList');
+        if (!listContainer) return;
+        listContainer.innerHTML = '';
+
+        let totalPendingToday = 0;
+
+        // ১. পাইকারি কাস্টমার ফলো-আপ ফিল্টার
+        (jagoAppData.wholesaleCustomers || []).forEach((item) => {
+            if (item.followupDate === todayStr) {
+                totalPendingToday++;
+                appendFollowupCard(item, 'পাইকারি কাস্টমার', totalPendingToday, 'wholesale');
+            }
+        });
+
+        // ২. পেন্ডিং কাস্টমার ফলো-আপ ফিল্টার
+        (jagoAppData.pendingCustomers || []).forEach((item) => {
+            if (item.followupDate === todayStr) {
+                totalPendingToday++;
+                appendFollowupCard(item, 'পেন্ডিং কাস্টমার', totalPendingToday, 'pending');
+            }
+        });
+
+        // ৩. খুচরা ফাইলসমূহের ফলো-আপ ও ফিডব্যাক ফিল্টার
+        Object.keys(jagoAppData.sheets || {}).forEach(sId => {
+            const sheet = jagoAppData.sheets[sId];
+            (sheet.data || []).forEach(item => {
+                if (item.followupDate === todayStr || item.feedbackDate === todayStr) {
+                    totalPendingToday++;
+                    appendFollowupCard(item, `ফাইল: ${sheet.name}`, totalPendingToday, 'retail');
+                }
+            });
+        });
+
+        if (totalPendingToday === 0) {
+            listContainer.innerHTML = `<div style="text-align:center; padding:20px; color:#7f8c8d; background:white; border-radius:8px;">
+                <p>আজকের দিনে কোনো ফলো-আপ বা ফিডব্যাক বাকি নেই!</p>
+            </div>`;
+        }
+
+        function appendFollowupCard(item, categoryLabel, serialNum, type) {
+            const waPhone = formatPhoneForWA(item.number || '');
+            const alertMsg = encodeURIComponent(`আসসালামু আলাইকুম ${item.name} ভাই,\nJago Food থেকে যোগাযোগ করা হচ্ছে। আপনার ফলোআপ বিষয় নিয়ে আলোচনা করা যাক। ধন্যবাদ!`);
+
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'confirm-card-item';
+
+            let detailsHTML = '';
+            if (type === 'wholesale') {
+                detailsHTML = `
+                    <div style="font-size:12px; color:#444;">খোলা জিনিস: <b>${item.requirement || 'নেই'}</b> | সিওর: <b>${item.percentage || 'N/A'}</b></div>
+                    <div style="font-size:12px; color:#333;">নোট: ${item.notes || 'নেই'}</div>
+                    <div style="font-size:11px; color:#666;">ফলোআপ তারিখ: <b>${item.followupDate || 'নেই'}</b></div>
+                `;
+            } else if (type === 'pending') {
+                detailsHTML = `
+                    <div style="font-size:12px; color:#444;">পণ্য: <b>${item.requirement || 'নেই'}</b></div>
+                    <div style="font-size:12px; color:#333;">নোট: ${item.notes || 'নেই'}</div>
+                    <div style="font-size:11px; color:#666;">নির্ধারিত সময়/তারিখ: <b>${item.followupDate || 'নেই'}</b></div>
+                `;
+            } else {
+                detailsHTML = `
+                    <div style="font-size:12px; color:#444;">স্ট্যাটাস: <b>${item.orderStatus || 'N/A'}</b> | পরিমাণ: <b>${item.poriman || 'N/A'}</b> | মূল্য: <b>৳${item.price || 0}</b></div>
+                    <div style="font-size:12px; color:#333;">ঠিকানা: ${item.address || 'নেই'}</div>
+                    <div style="font-size:11px; color:#666;">ফলোআপ: <b>${item.followupDate || 'নেই'}</b> | ফিডব্যাক: <b>${item.feedbackDate || 'নেই'}</b></div>
+                `;
+            }
+
+            itemDiv.innerHTML = `
+                <div class="confirm-card-info">
+                    <div><b>• ${serialNum}. ${item.name || 'গ্রাহক'}</b> <span style="font-size:11px; color:#e67e22;">(${categoryLabel})</span></div>
+                    <div><span class="red-phone-highlight">📞 ${item.number || ''}</span></div>
+                    <div><span class="order-date-label">🛒 তারিখ: ${item.date || ''}</span></div>
+                    ${detailsHTML}
+                </div>
+                <div class="card-actions-group">
+                    <a href="tel:${item.number}" class="call-btn">📞 Call</a>
+                    <a href="https://wa.me/${waPhone}?text=${alertMsg}" target="_blank" class="wa-btn">💬 WA</a>
+                </div>
+            `;
+            listContainer.appendChild(itemDiv);
+        }
+    }
+
+    function renderMonthlyReport() {
+        const container = document.getElementById('monthlyReportCardsGrid');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const searchQuery = (document.getElementById('monthlySearchInput') ? document.getElementById('monthlySearchInput').value : '').toLowerCase();
+        let keys = Object.keys(jagoAppData.sheets || {});
+
+        let foundCount = 0;
+        keys.forEach(id => {
+            const sheet = jagoAppData.sheets[id];
+            if (sheet.name.toLowerCase().includes(searchQuery) || searchQuery === '') {
+                foundCount++;
+                let netSales = 0;
+                (sheet.data || []).forEach(item => {
+                    const price = Number(item.price || 0);
+                    const delivery = Number(item.deliveryCharge || 0);
+                    netSales += (price - delivery);
+                });
+
+                const card = document.createElement('div');
+                card.className = 'sheet-card';
+                card.style.cursor = 'default';
+                
+                card.innerHTML = `
+                    <div class="sheet-thumb" style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white;">📊</div>
+                    <div class="sheet-content" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+                        <h3 style="font-size: 16px; color: var(--primary-color);">📁 ${sheet.name}</h3>
+                        <p style="font-size: 14px; font-weight: bold; color: #2c3e50;">আসল বিক্রি (চার্জ মাইনাস): ৳ ${netSales.toLocaleString()}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        });
+
+        if (foundCount === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:40px; grid-column:1/-1; color:#7f8c8d;"><p>কোনো ফাইল পাওয়া যায়নি!</p></div>`;
+        }
+    }
+
+    function renderDeliveryChargeSection() {
+        const container = document.getElementById('deliveryChargeCardsGrid');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const searchQuery = (document.getElementById('deliverySearchInput') ? document.getElementById('deliverySearchInput').value : '').toLowerCase();
+        let keys = Object.keys(jagoAppData.sheets || {});
+
+        let foundCount = 0;
+        keys.forEach(id => {
+            const sheet = jagoAppData.sheets[id];
+            if (sheet.name.toLowerCase().includes(searchQuery) || searchQuery === '') {
+                foundCount++;
+                let totalDelivery = 0;
+                (sheet.data || []).forEach(item => {
+                    totalDelivery += Number(item.deliveryCharge || 0);
+                });
+
+                const card = document.createElement('div');
+                card.className = 'sheet-card';
+                card.style.cursor = 'default';
+
+                card.innerHTML = `
+                    <div class="sheet-thumb" style="background: linear-gradient(135deg, #2980b9, #6dd5ed); color: white;">🚚</div>
+                    <div class="sheet-content" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+                        <h3 style="font-size: 16px; color: var(--primary-color);">📁 ${sheet.name}</h3>
+                        <p style="font-size: 14px; font-weight: bold; color: #2980b9;">মোট ডেলিভারি চার্জ: ৳ ${totalDelivery.toLocaleString()}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        });
+
+        if (foundCount === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:40px; grid-column:1/-1; color:#7f8c8d;"><p>কোনো ফাইল পাওয়া যায়নি!</p></div>`;
+        }
+    }
+
+    function renderConfirmFilesSection() {
+        const container = document.getElementById('confirmFilesGrid');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const searchQuery = (document.getElementById('confirmSearchInput') ? document.getElementById('confirmSearchInput').value : '').toLowerCase();
+        let keys = Object.keys(jagoAppData.sheets || {});
+        let foundCount = 0;
+
+        keys.forEach(id => {
+            const sheet = jagoAppData.sheets[id];
+            if (sheet.name.toLowerCase().includes(searchQuery) || searchQuery === '') {
+                foundCount++;
+                let totalSales = (sheet.data || []).reduce((sum, item) => sum + Number(item.price || 0), 0);
+
+                const card = document.createElement('div');
+                card.className = 'sheet-card';
+                card.onclick = () => openConfirmSheet(id);
+
+                card.innerHTML = `
+                    <div class="sheet-thumb" style="background: linear-gradient(135deg, #11998e, #38ef7d); color: white;">✅</div>
+                    <div class="sheet-content">
+                        <div class="sheet-info">
+                            <h3>📁 ${sheet.name}</h3>
+                            <p>মোট অর্ডার: <b>${(sheet.data || []).length}টি</b> | বিক্রি: <b>৳ ${totalSales.toLocaleString()}</b></p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        });
+
+        if (foundCount === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:40px; grid-column:1/-1; color:#7f8c8d;">
+                <p>কোনো কনফার্ম ফাইল পাওয়া যায়নি!</p>
+            </div>`;
+        }
+    }
+
+    function renderHomeFiles() {
+        const container = document.getElementById('sheetsList');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const filterText = (document.getElementById('mainSheetSearch') ? document.getElementById('mainSheetSearch').value : '').toLowerCase();
+        const keys = Object.keys(jagoAppData.sheets || {}).reverse();
+        let foundSheets = 0;
+
+        keys.forEach(id => {
+            const sheet = jagoAppData.sheets[id];
+            if (sheet.name.toLowerCase().includes(filterText)) {
+                foundSheets++;
+                const customerCount = (sheet.data || []).length;
+
+                const card = document.createElement('div');
+                card.className = 'sheet-card';
+                card.onclick = () => openSheet(id);
+
+                card.innerHTML = `
+                    <div class="sheet-thumb">🌶️</div>
+                    <div class="sheet-content">
+                        <div class="sheet-info">
+                            <h3>📁 ${sheet.name}</h3>
+                            <p>মোট কাস্টমার: <b>${customerCount} জন</b></p>
+                        </div>
+                        <button class="delete-sheet-btn" onclick="deleteSheet(event, '${id}')">মুছুন</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        });
+
+        if (foundSheets === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:40px; grid-column:1/-1; color:#7f8c8d;">
+                <p>কোনো ফাইল পাওয়া যায়নি!</p>
+            </div>`;
+        }
+    }
+
+    function createNewSheet() {
+        const now = new Date();
+        const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const sheetName = prompt('নতুন ফাইলের নাম লিখুন (যেমন: মার্চ ২০২৬ বা কাস্টমার লিস্ট):', defaultMonth);
+        if (!sheetName || !sheetName.trim()) return;
+
+        const id = 'sheet_' + Date.now();
+        if (!jagoAppData.sheets) jagoAppData.sheets = {};
+
+        jagoAppData.sheets[id] = {
+            id: id,
+            name: sheetName.trim(),
+            created: new Date().toLocaleDateString('bn-BD'),
+            data: []
+        };
+
+        saveToCloud();
+        openSheet(id);
+    }
+
+    function openSheet(id) {
+        activeSheetId = id;
+        const sheet = jagoAppData.sheets[id];
+
+        document.getElementById('homeView').style.display = 'none';
+        
+        const sections = document.querySelectorAll('.content-section');
+        sections.forEach(sec => sec.style.display = 'none');
+
+        document.getElementById('sheetView').style.display = 'block';
+        document.getElementById('confirmSheetView').style.display = 'none';
+        document.getElementById('backBtn').style.display = 'block';
+        
+        document.getElementById('sheetBannerTitle').innerText = '📁 ' + sheet.name + ' (কাস্টমার অর্ডার এন্ট্রি)';
+        document.getElementById('headerTitle').innerText = sheet.name;
+        document.getElementById('headerSub').innerText = 'নতুন কাস্টমার অর্ডার এন্ট্রি';
+
+        resetForm();
+    }
+
+    function openConfirmSheet(id) {
+        activeSheetId = id;
+        const sheet = jagoAppData.sheets[id];
+
+        document.getElementById('homeView').style.display = 'none';
+        
+        const sections = document.querySelectorAll('.content-section');
+        sections.forEach(sec => sec.style.display = 'none');
+
+        document.getElementById('sheetView').style.display = 'none';
+        document.getElementById('confirmSheetView').style.display = 'block';
+        document.getElementById('backBtn').style.display = 'block';
+        
+        document.getElementById('confirmSheetBannerTitle').innerText = '📁 ' + sheet.name + ' (কনফার্ম করা অর্ডার তালিকা)';
+        document.getElementById('headerTitle').innerText = sheet.name;
+        document.getElementById('headerSub').innerText = 'কাস্টমার অর্ডার ও যোগাযোগ';
+
+        hideConfirmEdit();
+        renderConfirmSheetTable();
+    }
+
+    function deleteSheet(e, id) {
+        e.stopPropagation();
+        if (confirm(`আপনি কি "${jagoAppData.sheets[id].name}" ফাইলটি মুছে ফেলতে চান?`)) {
+            delete jagoAppData.sheets[id];
+            saveToCloud();
+            openSection('filesSection', 'অ্যাড কাস্টমার');
+        }
+    }
+
+    function formatPhoneForWA(phone) {
+        if (!phone) return '';
+        let cleanNum = phone.replace(/[^0-9]/g, '');
+        if (cleanNum.startsWith('0')) {
+            cleanNum = '88' + cleanNum;
+        }
+        return cleanNum;
+    }
+
+    function renderConfirmSheetTable() {
+        const container = document.getElementById('confirmCardContainer');
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (!activeSheetId || !jagoAppData.sheets[activeSheetId]) return;
+
+        const rows = jagoAppData.sheets[activeSheetId].data || [];
+        const searchQuery = document.getElementById('confirmSearchInputTable').value.toLowerCase();
+        const statusFilter = document.getElementById('confirmFilterStatus').value;
+
+        let visibleCount = 0;
+
+        rows.forEach((item, index) => {
+            const matchSearch = item.name.toLowerCase().includes(searchQuery) || item.number.includes(searchQuery);
+            const matchStatus = (statusFilter === 'All') || (item.orderStatus === statusFilter);
+
+            if (matchSearch && matchStatus) {
+                visibleCount++;
+                const waPhone = formatPhoneForWA(item.number);
+                const defaultWAMsg = encodeURIComponent(`আসসালামু আলাইকুম ${item.name} স্যার,\nJago Food থেকে আপনার অর্ডারের বিস্তারিত জানানো হচ্ছে। ধন্যবাদ!`);
+
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'confirm-card-item';
+                cardDiv.innerHTML = `
+                    <div class="confirm-card-info">
+                        <div><b>• ${visibleCount}. ${item.name}</b></div>
+                        <div><span class="red-phone-highlight">📞 ${item.number}</span></div>
+                        <div><span class="order-date-label">🛒 তারিখ: ${item.date}</span></div>
+                        <div style="font-size:12px; color:#444;">স্ট্যাটাস: <b>${item.orderStatus}</b> | পরিমাণ: ${item.poriman} | মূল্য: ৳${item.price} (ডেলিভারি চার্জ: ৳${item.deliveryCharge || 0})</div>
+                        <div style="font-size:12px; color:#333;">ঠিকানা: ${item.address || 'নেই'}</div>
+                        <div style="font-size:11px; color:#666;">ফলোআপ: ${item.followupDate || 'নেই'} | ফিডব্যাক: ${item.feedbackDate || 'নেই'}</div>
+                    </div>
+                    <div class="card-actions-group">
+                        <a href="tel:${item.number}" class="call-btn">📞 Call</a>
+                        <a href="https://wa.me/${waPhone}?text=${defaultWAMsg}" target="_blank" class="wa-btn">💬 WA</a>
+                        <button class="edit-row-btn" onclick="editConfirmRow(${index})">Edit</button>
+                        <button class="delete-row-btn" onclick="deleteRow(${index})">Delete</button>
+                    </div>
+                `;
+                container.appendChild(cardDiv);
+            }
+        });
+
+        if (visibleCount === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:30px; color:#7f8c8d;"><p>কোনো কাস্টমার বা অর্ডার পাওয়া যায়নি!</p></div>`;
+        }
+    }
+
+    document.getElementById('sheetForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (!activeSheetId) return;
+
+        const itemData = {
+            date: document.getElementById('date').value,
+            name: document.getElementById('name').value,
+            number: document.getElementById('number').value,
+            orderStatus: document.getElementById('orderStatus').value,
+            price: document.getElementById('price').value,
+            deliveryCharge: document.getElementById('deliveryCharge').value || '0',
+            poriman: document.getElementById('poriman').value,
+            repeatParcel: document.getElementById('repeatParcel').value,
+            repeatCustomer: document.getElementById('repeatCustomer').value,
+            followupDate: document.getElementById('followupDate').value || '',
+            feedbackDate: document.getElementById('feedbackDate').value || '',
+            address: document.getElementById('address').value
+        };
+
+        if (!jagoAppData.sheets[activeSheetId].data) {
+            jagoAppData.sheets[activeSheetId].data = [];
+        }
+
+        jagoAppData.sheets[activeSheetId].data.push(itemData);
+
+        saveToCloud();
+        alert('কাস্টমার এন্ট্রি সফল হয়েছে! অর্ডারের বিস্তারিত দেখতে "কনফার্ম ফাইল" অপশনে যান।');
+        resetForm();
+    });
+
+    function editConfirmRow(index) {
+        const item = jagoAppData.sheets[activeSheetId].data[index];
+
+        document.getElementById('cEditIndex').value = index;
+        document.getElementById('cDate').value = item.date;
+        document.getElementById('cName').value = item.name;
+        document.getElementById('cNumber').value = item.number;
+        document.getElementById('cOrderStatus').value = item.orderStatus;
+        document.getElementById('cPrice').value = item.price;
+        document.getElementById('cDeliveryCharge').value = item.deliveryCharge || '0';
+        document.getElementById('cPoriman').value = item.poriman;
+        document.getElementById('cFollowupDate').value = item.followupDate || '';
+        document.getElementById('cFeedbackDate').value = item.feedbackDate || '';
+        document.getElementById('cAddress').value = item.address || '';
+
+        document.getElementById('confirmEditForm').style.display = 'block';
+        window.scrollTo({ top: 100, behavior: 'smooth' });
+    }
+
+    function saveConfirmEdit() {
+        const index = parseInt(document.getElementById('cEditIndex').value);
+        if (index < 0) return;
+
+        jagoAppData.sheets[activeSheetId].data[index].date = document.getElementById('cDate').value;
+        jagoAppData.sheets[activeSheetId].data[index].name = document.getElementById('cName').value;
+        jagoAppData.sheets[activeSheetId].data[index].number = document.getElementById('cNumber').value;
+        jagoAppData.sheets[activeSheetId].data[index].orderStatus = document.getElementById('cOrderStatus').value;
+        jagoAppData.sheets[activeSheetId].data[index].price = document.getElementById('cPrice').value;
+        jagoAppData.sheets[activeSheetId].data[index].deliveryCharge = document.getElementById('cDeliveryCharge').value || '0';
+        jagoAppData.sheets[activeSheetId].data[index].poriman = document.getElementById('cPoriman').value;
+        jagoAppData.sheets[activeSheetId].data[index].followupDate = document.getElementById('cFollowupDate').value || '';
+        jagoAppData.sheets[activeSheetId].data[index].feedbackDate = document.getElementById('cFeedbackDate').value || '';
+        jagoAppData.sheets[activeSheetId].data[index].address = document.getElementById('cAddress').value;
+
+        saveToCloud();
+        hideConfirmEdit();
+        renderConfirmSheetTable();
+    }
+
+    function hideConfirmEdit() {
+        document.getElementById('confirmEditForm').style.display = 'none';
+        document.getElementById('cEditIndex').value = "-1";
+    }
+
+    function resetForm() {
+        document.getElementById('sheetForm').reset();
+        document.getElementById('editIndex').value = "-1";
+        document.getElementById('date').valueAsDate = new Date();
+        document.getElementById('deliveryCharge').value = '0';
+        document.getElementById('followupDate').value = '';
+        document.getElementById('feedbackDate').value = '';
+    }
+
+    function deleteRow(index) {
+        if (confirm('আপনি কি এই অর্ডারটি মুছে ফেলতে চান?')) {
+            jagoAppData.sheets[activeSheetId].data.splice(index, 1);
+            saveToCloud();
+            renderConfirmSheetTable();
+        }
+    }
+
+    function exportCSV() {
+        if (!activeSheetId || !jagoAppData.sheets[activeSheetId].data || jagoAppData.sheets[activeSheetId].data.length === 0) {
+            alert('ডাউনলোড করার মতো কোনো ডেটা নেই!');
+            return;
+        }
+
+        const sheetName = jagoAppData.sheets[activeSheetId].name;
+        const sheetData = jagoAppData.sheets[activeSheetId].data;
+
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+        csvContent += "Date,Name,Number,Address,Order Status,Price,Delivery Charge,Poriman,Repeat Parcel,Repeat Customer,Followup Date,Feedback Date\n";
+
+        sheetData.forEach(row => {
+            let rowData = [
+                `"${row.date}"`,
+                `"${row.name}"`,
+                `"${row.number}"`,
+                `"${row.address || ''}"`,
+                `"${row.orderStatus}"`,
+                `"${row.price}"`,
+                `"${row.deliveryCharge || '0'}"`,
+                `"${row.poriman}"`,
+                `"${row.repeatParcel || 'No'}"`,
+                `"${row.repeatCustomer || 'No'}"`,
+                `"${row.followupDate || ''}"`,
+                `"${row.feedbackDate || ''}"`
+            ].join(",");
+            csvContent += rowData + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `${sheetName}_Report.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+
+<!-- ================================================================== -->
+<!-- ===== Jago Food PRO ADD-ON : নতুন ফিচার (আগের কোড অপরিবর্তিত) ===== -->
+<!-- AI সহকারী • ব্যবসার ড্যাশবোর্ড • কাস্টমার খাতা • ব্যাকআপ          -->
+<!-- ================================================================== -->
+<style>
+.jf-section-title{font-size:16px;margin-bottom:10px;color:var(--primary-color);font-weight:bold}
+.jf-ai-fab{position:fixed;left:20px;bottom:25px;height:52px;padding:0 18px;border-radius:26px;border:none;background:linear-gradient(135deg,#8e44ad,#2980b9);color:#fff;font-size:15px;font-weight:bold;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer;z-index:100;display:flex;align-items:center;gap:6px}
+.jf-chat{position:relative;background:var(--bg-color);border:1px solid var(--border-color);border-radius:12px;padding:12px;height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.jf-msg{max-width:94%;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.65;word-wrap:break-word}
+.jf-user{align-self:flex-end;background:var(--primary-color);color:#fff;border-bottom-right-radius:4px}
+.jf-bot{align-self:flex-start;background:var(--card-bg);border:1px solid var(--border-color);color:var(--text-color);border-bottom-left-radius:4px}
+.jf-bot h4{font-size:15px;color:var(--primary-color);margin:4px 0}
+.jf-bot table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+.jf-bot th,.jf-bot td{border:1px solid var(--border-color);padding:4px 6px;text-align:left;white-space:nowrap}
+.jf-bot th{background:var(--bg-color)}
+.jf-tablewrap{overflow-x:auto}
+.jf-box{margin-top:6px;padding:8px;background:var(--bg-color);border-radius:8px}
+.jf-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.jf-chip{background:var(--border-color);color:var(--text-color);border:none;padding:7px 11px;border-radius:16px;font-size:12px;cursor:pointer}
+.jf-inputbar{display:flex;gap:8px;margin-top:10px}
+.jf-inputbar input{flex:1;min-width:0;padding:12px;border:2px solid var(--border-color);border-radius:10px;background:var(--input-bg);color:var(--text-color);font-size:14px;outline:none}
+.jf-iconbtn{border:none;border-radius:10px;padding:0 14px;font-size:18px;cursor:pointer;background:var(--primary-color);color:#fff}
+.jf-iconbtn.mic{background:#8e44ad}
+.jf-iconbtn.mic.on{background:#e74c3c;animation:jfPulse 1s infinite}
+@keyframes jfPulse{50%{opacity:.55}}
+.jf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.jf-kpi{background:var(--card-bg);border:1px solid var(--border-color);border-left:5px solid var(--primary-color);border-radius:10px;padding:12px}
+.jf-kpi small{display:block;font-size:11px;color:#7f8c8d;margin-bottom:4px}
+.jf-kpi b{font-size:19px}
+.jf-kpi em{display:block;font-style:normal;font-size:11px;margin-top:3px}
+.jf-panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin-bottom:16px}
+.jf-panel h3{font-size:15px;margin-bottom:10px;color:var(--primary-color)}
+.jf-bars{display:flex;align-items:flex-end;gap:8px;height:180px}
+.jf-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;text-align:center}
+.jf-bar .b{width:100%;background:linear-gradient(180deg,#e67e22,#d35400);border-radius:6px 6px 0 0;min-height:3px}
+.jf-bar i{font-style:normal;font-weight:bold;margin-bottom:3px}
+.jf-bar span{margin-top:4px}
+.jf-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--border-color);font-size:13px;flex-wrap:wrap}
+.jf-row:last-child{border-bottom:none}
+.jf-tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:8px;background:#ffe6d5;color:#d35400;margin-left:4px;font-weight:bold}
+.jf-mini{background:#3498db;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:bold}
+.jf-speak{background:none;border:1px solid var(--border-color);color:var(--text-color);border-radius:8px;padding:2px 8px;font-size:11px;cursor:pointer;margin-top:6px}
+.jf-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.jf-toolbar input,.jf-toolbar select{padding:9px 12px;border:1px solid var(--border-color);border-radius:8px;background:var(--input-bg);color:var(--text-color);font-size:13px}
+.jf-toolbar input{flex:1;min-width:180px}
+.jf-up{color:#27ae60}.jf-down{color:#e74c3c}
+@media print{.jf-ai-fab{display:none!important}}
+body{padding-bottom:80px}
+</style>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- সাহায্যকারী ফাংশন ---------- */
+var BN='০১২৩৪৫৬৭৮৯';
+function N(s){return String(s==null?'':s).normalize('NFC');}
+function toEn(s){return N(s).replace(/[০-৯]/g,function(d){return BN.indexOf(d);});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v){var n=Number(toEn(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n;}
+function tk(n){return '৳ '+Math.round(n).toLocaleString('en-IN');}
+function short(n){n=Math.round(n);if(n>=100000)return (n/100000).toFixed(1)+' লাখ';if(n>=1000)return (n/1000).toFixed(1)+'k';return String(n);}
+function digits(s){var d=toEn(s).replace(/\D/g,'');if(d.indexOf('880')===0)d=d.slice(2);return d;}
+function pad(n){return String(n).padStart(2,'0');}
+function localDate(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function ym(dt){return String(dt||'').slice(0,7);}
+function waNum(n){var c=toEn(n).replace(/\D/g,'');if(c.indexOf('0')===0)c='88'+c;return c;}
+
+var MONTH_BN=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+var MONTH_KEYS=[
+ ['জানুয়ারি','জানুয়ারী','january','jan'],
+ ['ফেব্রুয়ারি','ফেব্রুয়ারী','february','feb'],
+ ['মার্চ','march','mar'],
+ ['এপ্রিল','april','apr'],
+ ['মে','may'],
+ ['জুন','june','jun'],
+ ['জুলাই','july','jul'],
+ ['আগস্ট','আগষ্ট','august','aug'],
+ ['সেপ্টেম্বর','september','sep','sept'],
+ ['অক্টোবর','october','oct'],
+ ['নভেম্বর','november','nov'],
+ ['ডিসেম্বর','december','dec']
+].map(function(a){return a.map(N);});
+var SUFFIX=['','ে','র','ের','তে','এ','এর','মাসে','মাসের','মাস'].map(N);
+function monthOfToken(t){for(var i=0;i<12;i++){for(var j=0;j<MONTH_KEYS[i].length;j++){for(var k=0;k<SUFFIX.length;k++){if(t===MONTH_KEYS[i][j]+SUFFIX[k])return i+1;}}}return 0;}
+function mLabel(k){return /^\d{4}-\d{2}$/.test(k)?MONTH_BN[+k.slice(5)-1]+' '+k.slice(0,4):'তারিখ নেই';}
+function fmtD(d){var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(+m[3])+' '+MONTH_BN[+m[2]-1]+' '+m[1]:(d?esc(d):'-');}
+
+var STOP=new Set(['এর','কত','টাকা','মাস','মাসে','মাসের','ডিটেলস','ডিটেইলস','বিস্তারিত','দেখাও','দেখান','বলো','বলুন','বল','তথ্য','হিসাব','হিসেব','কাস্টমার','কাস্টোমার','কাস্টমারের','গ্রাহক','ভাই','আপা','সাহেব','details','detail','show','info','of','the','in','for','কি','কী','কে','কাকে','কার','কারা','কাদের','সব','সকল','অর্ডার','নাম্বার','নম্বর','ফোন','নাম','হয়েছে','হয়েছে','গেছে','কয়','কয়','তারিখে','তারিখ','কটা','কয়টা','কয়টা','পার্সেন্ট','পারসেন্ট','বিক্রি','বিক্রয়','বিক্রয়','সেল','sales','মোট','total','report','রিপোর্ট','ডেলিভারি','চার্জ','আজ','আজকে','আজকের','today','ফলোআপ','ফলো','আপ','ফলো-আপ','কল','followup','টপ','সেরা','top','best','বেশি','পেন্ডিং','pending','পাইকারি','wholesale','খুচরা','মিস','বাকি','হওয়া','হওয়া','overdue','লিস্ট','তালিকা','list','দাও','দিন','করো','করে','করুন','হলো','হল','ছিল','আছে','মধ্যে','থেকে','গুলো','এবং','ও','আর','এই','গত','চলতি','আগের','মিলিয়ে','মিলিয়ে','দাম','মূল্য','রেট','price','দিতে','হবে','লাগবে','জানাও','সম্পর্কে','about','সারাংশ','summary','মাসিক','এখন','পর্যন্ত','টা','টি','জন'].map(N));
+
+function D(){try{return jagoAppData||{};}catch(e){return {};}}
+var TYPE_LBL={retail:'খুচরা অর্ডার',wholesale:'পাইকারি',pending:'পেন্ডিং'};
+
+function records(){
+  var d=D(),out=[];
+  Object.keys(d.sheets||{}).forEach(function(id){var s=d.sheets[id]||{};(s.data||[]).forEach(function(it){out.push({type:'retail',sheet:s.name||'',it:it||{}});});});
+  (d.wholesaleCustomers||[]).forEach(function(it){out.push({type:'wholesale',it:it||{}});});
+  (d.pendingCustomers||[]).forEach(function(it){out.push({type:'pending',it:it||{}});});
+  return out;
+}
+function isOk(r){return r.it.orderStatus!=='Cancelled';}
+function sumF(arr,f){return arr.reduce(function(s,r){return s+num(r.it[f]);},0);}
+function netOf(arr){return sumF(arr,'price')-sumF(arr,'deliveryCharge');}
+
+function customers(){
+  var map={};
+  records().forEach(function(r){
+    var it=r.it,ph=digits(it.number),key=ph||('n:'+N(it.name).toLowerCase().trim());
+    if(!map[key])map[key]={key:key,name:'',number:'',orders:0,total:0,delivery:0,last:'',types:new Set()};
+    var c=map[key];c.types.add(r.type);
+    if((it.date||'')>=c.last){c.last=it.date||c.last;if(it.name)c.name=it.name;if(it.number)c.number=it.number;}
+    if(!c.name&&it.name)c.name=it.name;if(!c.number&&it.number)c.number=it.number;
+    if(r.type==='retail'&&isOk(r)){c.orders++;c.total+=num(it.price);c.delivery+=num(it.deliveryCharge);}
+  });
+  return Object.keys(map).map(function(k){return map[k];});
+}
+
+function contactBtns(it){
+  if(!it.number)return '';
+  return '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><a class="call-btn" href="tel:'+esc(it.number)+'">📞 Call</a><a class="wa-btn" target="_blank" href="https://wa.me/'+waNum(it.number)+'">💬 WA</a></div>';
+}
+function askBtn(c){var d=digits(c.number);return '<button class="jf-mini" data-ask="'+esc(d.length>=5?d:c.name)+'">🤖 বিস্তারিত</button>';}
+
+/* ---------- প্রশ্ন বোঝা ---------- */
+function detectMonth(q){
+  var m=0,y=0,iso=q.match(/(20\d{2})[-\/.](\d{1,2})(?!\d)/);
+  if(iso){y=+iso[1];m=+iso[2];if(m<1||m>12)m=0;}
+  if(!m){var toks=q.split(/[\s,.;:!?()\/\-'"’]+/);for(var i=0;i<toks.length&&!m;i++)m=monthOfToken(toks[i]);}
+  if(!m){
+    var d=new Date();
+    if(/এই মাস|এ মাস|চলতি মাস|this month/.test(q)){m=d.getMonth()+1;y=d.getFullYear();}
+    else if(/গত মাস|আগের মাস|last month/.test(q)){var p=new Date(d.getFullYear(),d.getMonth()-1,1);m=p.getMonth()+1;y=p.getFullYear();}
+  }
+  if(!m)return null;
+  if(!y){var yy=q.match(/(?:^|\D)(20\d{2})(?!\d)/);if(yy)y=+yy[1];}
+  if(!y){var now=new Date();y=now.getFullYear();if(m>now.getMonth()+1)y--;}
+  return {m:m,y:y,key:y+'-'+pad(m),label:MONTH_BN[m-1]+' '+y};
+}
+function detectPhone(q){
+  var c=(q.match(/\+?\d[\d\s-]{2,}\d/g)||[]).map(digits).filter(function(d){return d.length>=4&&!/^(19|20)\d{2}$/.test(d);});
+  return c[0]||null;
+}
+function nameTokens(q){
+  return q.split(/[\s,.;:!?()\/\-'"’]+/).filter(function(t){return t&&t.length>=2&&!STOP.has(t)&&!/^\d+$/.test(t)&&!monthOfToken(t);});
+}
+function variants(t){return [t,t.replace(/(দের|ের|এর|কে|র)$/,'')];}
+function matchName(name,nt,all){
+  var n=N(name).toLowerCase();if(!n)return false;
+  var f=function(t){return variants(t).some(function(v){return v.length>=2&&n.indexOf(v)>=0;});};
+  return all?nt.every(f):nt.filter(function(t){return t.length>=3;}).some(f);
+}
+
+/* ---------- উত্তর তৈরি ---------- */
+function helpHtml(){
+  return '<h4>🤖 আমি যা যা পারি</h4>'+
+  '• <b>নাম লিখুন</b> (যেমন: রহিম) → তার সব অর্ডার, ঠিকানা, পাইকারি %, নোট, ফলোআপ<br>'+
+  '• <b>ফোন নাম্বার লিখুন</b> (পুরো বা শেষের কয়েক ডিজিট) → কোন তারিখে কী নিয়েছে, কত % সিওর, মোট কত টাকা<br>'+
+  '• <b>মাস লিখুন</b> (যেমন: মে মাসের হিসাব / ২০২৬-০৫) → সেই মাসের বিক্রি, ডেলিভারি চার্জ, আসল টাকা<br>'+
+  '• <b>নাম + মাস</b> (যেমন: রহিম মে মাসে কত টাকা) → শুধু সেই মাসের হিসাব<br>'+
+  '• আজকের ফলোআপ • মিস হওয়া ফলোআপ • সেরা কাস্টমার • পেন্ডিং তালিকা • পাইকারি তালিকা • মরিচের দাম • সব মিলিয়ে হিসাব<br>'+
+  '• 🎤 বাটনে চাপ দিয়ে মুখে বলেও প্রশ্ন করতে পারবেন।';
+}
+
+function personCard(recs,mon){
+  recs=recs.slice().sort(function(a,b){return String(a.it.date||'').localeCompare(String(b.it.date||''));});
+  var latest=recs[recs.length-1].it;
+  var nm=(recs.slice().reverse().filter(function(r){return r.it.name;})[0]||{it:{}}).it.name||'নাম নেই';
+  var allRetail=recs.filter(function(r){return r.type==='retail';});
+  var list=mon?recs.filter(function(r){return ym(r.it.date)===mon.key;}):recs;
+  var rt=list.filter(function(r){return r.type==='retail';}),ws=list.filter(function(r){return r.type==='wholesale';}),pd=list.filter(function(r){return r.type==='pending';});
+  var ok=rt.filter(isOk),tot=sumF(ok,'price'),del=sumF(ok,'deliveryCharge');
+  var addr=(recs.slice().reverse().filter(function(r){return r.it.address;})[0]||{it:{}}).it.address;
+  var h='<div style="border-top:2px solid var(--primary-color);margin-top:10px;padding-top:8px"><h4>👤 '+esc(nm)+'</h4>';
+  h+='<div>📞 <b>'+esc(latest.number||'-')+'</b>';
+  if(allRetail.filter(isOk).length>1)h+='<span class="jf-tag">রিপিট কাস্টমার</span>';
+  if(recs.some(function(r){return r.type==='wholesale';}))h+='<span class="jf-tag">পাইকারি</span>';
+  if(recs.some(function(r){return r.type==='pending';}))h+='<span class="jf-tag">পেন্ডিং</span>';
+  h+='</div>';
+  if(addr)h+='<div>🏠 '+esc(addr)+'</div>';
+  h+=contactBtns(latest);
+  if(mon)h+='<div style="margin-top:8px">📅 <b>'+mon.label+'</b> এর হিসাব:</div>';
+  if(!list.length)return h+'<div>এই সময়ে কোনো রেকর্ড নেই।</div></div>';
+
+  if(rt.length){
+    h+='<div style="margin-top:8px">🛒 অর্ডার: <b>'+rt.length+'টি</b>'+(rt.length!==ok.length?' (বাতিল '+(rt.length-ok.length)+'টি)':'')+'<br>মোট মূল্য: <b>'+tk(tot)+'</b> | ডেলিভারি: <b>'+tk(del)+'</b> | আসল টাকা: <b>'+tk(tot-del)+'</b></div>';
+    h+='<div class="jf-tablewrap"><table><tr><th>তারিখ</th><th>ফাইল</th><th>স্ট্যাটাস</th><th>পরিমাণ</th><th>মূল্য</th><th>ডেলিভারি</th></tr>'+
+      rt.map(function(r){return '<tr><td>'+fmtD(r.it.date)+'</td><td>'+esc(r.sheet)+'</td><td>'+esc(r.it.orderStatus||'-')+'</td><td>'+esc(r.it.poriman||'-')+'</td><td>'+tk(num(r.it.price))+'</td><td>'+tk(num(r.it.deliveryCharge))+'</td></tr>';}).join('')+'</table></div>';
+    var fu=rt.filter(function(r){return r.it.followupDate||r.it.feedbackDate;});
+    if(fu.length)h+='<div style="font-size:12px">📌 '+fu.map(function(r){return 'ফলোআপ: '+fmtD(r.it.followupDate)+' / ফিডব্যাক: '+fmtD(r.it.feedbackDate);}).join('<br>📌 ')+'</div>';
+  }
+  if(!mon){
+    var byM={};allRetail.filter(isOk).forEach(function(r){var k=ym(r.it.date);byM[k]=byM[k]||{n:0,net:0};byM[k].n++;byM[k].net+=num(r.it.price)-num(r.it.deliveryCharge);});
+    var ks=Object.keys(byM).sort();
+    if(ks.length>1)h+='<div style="margin-top:6px">📊 মাস অনুযায়ী:</div><div class="jf-tablewrap"><table><tr><th>মাস</th><th>অর্ডার</th><th>আসল টাকা</th></tr>'+ks.map(function(k){return '<tr><td>'+mLabel(k)+'</td><td>'+byM[k].n+'</td><td>'+tk(byM[k].net)+'</td></tr>';}).join('')+'</table></div>';
+  }
+  ws.forEach(function(r){h+='<div class="jf-box">🏷️ <b>পাইকারি</b> — '+fmtD(r.it.date)+'<br>খোলা জিনিস: <b>'+esc(r.it.requirement||'-')+'</b><br>সিওর: <b>'+esc(r.it.percentage||'-')+'</b> | ফলোআপ: '+fmtD(r.it.followupDate)+'<br>নোট: '+esc(r.it.notes||'নেই')+'</div>';});
+  pd.forEach(function(r){h+='<div class="jf-box">⏳ <b>পেন্ডিং</b> — '+fmtD(r.it.date)+'<br>পণ্য: <b>'+esc(r.it.requirement||'-')+'</b><br>কল করার তারিখ: '+fmtD(r.it.followupDate)+'<br>নোট: '+esc(r.it.notes||'নেই')+'</div>';});
+  return h+'</div>';
+}
+
+function personReport(recs,mon){
+  var g={},order=[];
+  recs.forEach(function(r){var k=digits(r.it.number)||('n:'+N(r.it.name).toLowerCase().trim());if(!g[k]){g[k]=[];order.push(k);}g[k].push(r);});
+  var h='🔎 <b>'+order.length+'</b> জন কাস্টমার পাওয়া গেছে'+(mon?' ('+mon.label+')':'');
+  order.slice(0,5).forEach(function(k){h+=personCard(g[k],mon);});
+  if(order.length>5)h+='<div style="font-size:12px;margin-top:8px">আরও '+(order.length-5)+' জন আছে — নাম বা নাম্বার আরও নির্দিষ্ট করে লিখুন।</div>';
+  return h;
+}
+
+function monthReport(mon){
+  var all=records(),recs=all.filter(function(r){return ym(r.it.date)===mon.key;});
+  var rt=recs.filter(function(r){return r.type==='retail';}),ok=rt.filter(isOk);
+  var tot=sumF(ok,'price'),del=sumF(ok,'deliveryCharge'),net=tot-del;
+  var p=new Date(mon.y,mon.m-2,1),pk=p.getFullYear()+'-'+pad(p.getMonth()+1);
+  var pnet=netOf(all.filter(function(r){return r.type==='retail'&&isOk(r)&&ym(r.it.date)===pk;}));
+  var h='<h4>📅 '+mon.label+' এর হিসাব</h4>';
+  if(!recs.length)return h+'এই মাসে কোনো এন্ট্রি পাওয়া যায়নি।';
+  h+='🛒 মোট অর্ডার: <b>'+rt.length+'টি</b>'+(rt.length!==ok.length?' (বাতিল '+(rt.length-ok.length)+'টি বাদে হিসাব)':'')+'<br>';
+  h+='💰 মোট মূল্য: <b>'+tk(tot)+'</b><br>🚚 ডেলিভারি চার্জ: <b>'+tk(del)+'</b><br>✅ আসল টাকা (চার্জ বাদে): <b>'+tk(net)+'</b><br>';
+  if(pnet>0){var ch=Math.round((net-pnet)/pnet*100);h+='📈 আগের মাসের ('+mLabel(pk)+') তুলনায়: <b class="'+(ch>=0?'jf-up':'jf-down')+'">'+(ch>=0?'▲ ':'▼ ')+Math.abs(ch)+'%</b><br>';}
+  var st={};rt.forEach(function(r){var s=r.it.orderStatus||'N/A';st[s]=st[s]||{n:0,v:0};st[s].n++;st[s].v+=num(r.it.price);});
+  h+='<div class="jf-tablewrap"><table><tr><th>স্ট্যাটাস</th><th>অর্ডার</th><th>মূল্য</th></tr>'+Object.keys(st).map(function(s){return '<tr><td>'+esc(s)+'</td><td>'+st[s].n+'</td><td>'+tk(st[s].v)+'</td></tr>';}).join('')+'</table></div>';
+  var cm={};ok.forEach(function(r){var k=digits(r.it.number)||r.it.name;cm[k]=cm[k]||{name:r.it.name,number:r.it.number,v:0,n:0};cm[k].v+=num(r.it.price)-num(r.it.deliveryCharge);cm[k].n++;});
+  var top=Object.keys(cm).map(function(k){return cm[k];}).sort(function(a,b){return b.v-a.v;});
+  h+='👥 এই মাসে কাস্টমার: <b>'+top.length+' জন</b><br>';
+  if(top.length)h+='🏆 সেরা: '+top.slice(0,3).map(function(c,i){return (i+1)+'. '+esc(c.name)+' ('+tk(c.v)+')';}).join(' • ')+'<br>';
+  var ws=recs.filter(function(r){return r.type==='wholesale';}),pd=recs.filter(function(r){return r.type==='pending';});
+  if(ws.length){var avg=Math.round(ws.reduce(function(s,r){return s+num(r.it.percentage);},0)/ws.length);h+='🏷️ পাইকারি এন্ট্রি: <b>'+ws.length+'টি</b> (গড় সিওর '+avg+'%)<br>';}
+  if(pd.length)h+='⏳ পেন্ডিং এন্ট্রি: <b>'+pd.length+'টি</b><br>';
+  return h;
+}
+
+function summaryReport(){
+  var all=records(),rt=all.filter(function(r){return r.type==='retail';}),ok=rt.filter(isOk);
+  var cs=customers(),tot=sumF(ok,'price'),del=sumF(ok,'deliveryCharge');
+  var cur=localDate().slice(0,7),cnet=netOf(ok.filter(function(r){return ym(r.it.date)===cur;}));
+  return '<h4>📊 সব মিলিয়ে হিসাব</h4>🛒 মোট অর্ডার: <b>'+rt.length+'টি</b> (বাতিল '+(rt.length-ok.length)+'টি)<br>💰 মোট বিক্রি: <b>'+tk(tot)+'</b><br>🚚 মোট ডেলিভারি চার্জ: <b>'+tk(del)+'</b><br>✅ আসল টাকা: <b>'+tk(tot-del)+'</b><br>👥 মোট কাস্টমার: <b>'+cs.length+' জন</b> (রিপিট '+cs.filter(function(c){return c.orders>=2;}).length+' জন)<br>🏷️ পাইকারি: <b>'+(D().wholesaleCustomers||[]).length+'</b> | ⏳ পেন্ডিং: <b>'+(D().pendingCustomers||[]).length+'</b><br>📅 এই মাসের আসল টাকা: <b>'+tk(cnet)+'</b>';
+}
+
+function miniItem(r,extra){
+  var it=r.it,what=r.type==='retail'?esc(it.poriman||'')+' • '+tk(num(it.price))+' • '+esc(it.orderStatus||''):esc(it.requirement||'');
+  return '<div class="jf-box"><b>'+esc(it.name||'নাম নেই')+'</b> <span class="jf-tag">'+TYPE_LBL[r.type]+(r.sheet?': '+esc(r.sheet):'')+'</span>'+(extra?'<br>'+extra:'')+'<br>📞 '+esc(it.number||'-')+' — '+what+(it.notes?'<br>নোট: '+esc(it.notes):'')+contactBtns(it)+'</div>';
+}
+function todayReport(){
+  var t=localDate(),l=records().filter(function(r){return r.it.followupDate===t||r.it.feedbackDate===t;});
+  if(!l.length)return '✅ আজ ('+fmtD(t)+') কোনো ফলোআপ বা ফিডব্যাক বাকি নেই।';
+  return '<h4>🔔 আজকের ফলোআপ/ফিডব্যাক: '+l.length+' জন</h4>'+l.map(function(r){return miniItem(r,r.it.feedbackDate===t?'আজ ফিডব্যাক নেওয়ার দিন':'আজ ফলোআপ/কল করার দিন');}).join('');
+}
+function overdueList(){
+  var t=localDate(),lim=localDate(new Date(Date.now()-30*864e5)),out=[];
+  records().forEach(function(r){[['followupDate','ফলোআপ'],['feedbackDate','ফিডব্যাক']].forEach(function(f){var d=r.it[f[0]];if(d&&d<t&&d>=lim)out.push({r:r,date:d,label:f[1]});});});
+  return out.sort(function(a,b){return b.date.localeCompare(a.date);});
+}
+function overdueReport(){
+  var l=overdueList();
+  if(!l.length)return '✅ গত ৩০ দিনে তারিখ পেরিয়ে যাওয়া কোনো ফলোআপ নেই।';
+  return '<h4>⚠️ তারিখ পেরিয়ে গেছে (গত ৩০ দিন): '+l.length+'টি</h4><div style="font-size:12px">কল করা হয়ে থাকলে তারিখ আপডেট করে নিন।</div>'+l.slice(0,25).map(function(x){return miniItem(x.r,x.label+' তারিখ ছিল: '+fmtD(x.date));}).join('');
+}
+function topReport(){
+  var cs=customers().filter(function(c){return c.orders>0;}).sort(function(a,b){return (b.total-b.delivery)-(a.total-a.delivery);}).slice(0,10);
+  if(!cs.length)return 'এখনো কোনো খুচরা অর্ডার নেই।';
+  return '<h4>🏆 সেরা ১০ কাস্টমার (আসল টাকা অনুযায়ী)</h4>'+cs.map(function(c,i){return '<div class="jf-row"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><br><small>📞 '+esc(c.number)+' | অর্ডার '+c.orders+'টি | '+tk(c.total-c.delivery)+'</small></div>'+askBtn(c)+'</div>';}).join('');
+}
+function pendingReport(){
+  var l=(D().pendingCustomers||[]).map(function(it){return {type:'pending',it:it};});
+  if(!l.length)return 'কোনো পেন্ডিং কাস্টমার নেই।';
+  l.sort(function(a,b){return String(a.it.followupDate||'').localeCompare(String(b.it.followupDate||''));});
+  return '<h4>⏳ পেন্ডিং কাস্টমার: '+l.length+' জন</h4>'+l.map(function(r){return miniItem(r,'কল করার তারিখ: '+fmtD(r.it.followupDate));}).join('');
+}
+function wholesaleReport(){
+  var l=(D().wholesaleCustomers||[]).map(function(it){return {type:'wholesale',it:it};});
+  if(!l.length)return 'কোনো পাইকারি কাস্টমার নেই।';
+  l.sort(function(a,b){return num(b.it.percentage)-num(a.it.percentage);});
+  return '<h4>🏷️ পাইকারি কাস্টমার: '+l.length+' জন (সিওর % অনুযায়ী সাজানো)</h4>'+l.map(function(r){return miniItem(r,'তারিখ: '+fmtD(r.it.date)+' | সিওর: <b>'+esc(r.it.percentage||'-')+'</b> | ফলোআপ: '+fmtD(r.it.followupDate));}).join('');
+}
+function priceAnswer(q){
+  var d=D(),ws=d.wholesalePrices||{},rt=d.retailPrices||{},prods=[];
+  Object.keys(ws).concat(Object.keys(rt)).forEach(function(p){if(prods.indexOf(p)<0)prods.push(p);});
+  var hits=prods.filter(function(p){var s=N(p).toLowerCase().split(' ')[0].replace(/(ের|এর|র)$/,'');return s.length>=2&&q.indexOf(s)>=0;});
+  if(!hits.length)hits=prods;
+  return '<h4>🏷️ মূল্য তালিকা</h4><div class="jf-tablewrap"><table><tr><th>পণ্য</th><th>পাইকারি</th><th>খুচরা</th></tr>'+hits.map(function(p){return '<tr><td>'+esc(p)+'</td><td>'+(ws[p]!=null?tk(num(ws[p])):'-')+'</td><td>'+(rt[p]!=null?tk(num(rt[p])):'-')+'</td></tr>';}).join('')+'</table></div>';
+}
+
+function answer(raw){
+  try{if(window.jfKB){var _kb=window.jfKB(raw);if(_kb)return _kb;}}catch(_e){}
+  var q=toEn(raw).toLowerCase().trim();
+  if(!q||/^(help|সাহায্য|হেল্প|\?)$/.test(q)||/কী কী পার|কি কি পার/.test(q))return helpHtml();
+  var has=function(re){return re.test(q);};
+  var mon=detectMonth(q);
+  if(has(/দাম|মূল্য|রেট|price/))return priceAnswer(q);
+  var all=records();
+  var ph=detectPhone(q.replace(/(20\d{2})[-\/.](\d{1,2})(?!\d)/g,' '));
+  if(ph){
+    var mp=all.filter(function(r){var d=digits(r.it.number);return d&&(d.indexOf(ph)>=0||(d.length>=7&&ph.indexOf(d)>=0));});
+    if(!mp.length)return '❌ <b>'+esc(ph)+'</b> নাম্বারে কোনো কাস্টমার পাওয়া যায়নি।';
+    return personReport(mp,mon);
+  }
+  var nt=nameTokens(q);
+  if(nt.length){
+    var m=all.filter(function(r){return matchName(r.it.name,nt,true);});
+    if(!m.length)m=all.filter(function(r){return matchName(r.it.name,nt,false);});
+    if(m.length)return personReport(m,mon);
+  }
+  if(has(/মিস|বাকি|পেরিয়ে|পেরিয়ে|overdue|missed/))return overdueReport();
+  if(has(/আজ|today/))return todayReport();
+  if(has(/সেরা|টপ|top|best|বেশি/))return topReport();
+  if(has(/পেন্ডিং|pending/))return pendingReport();
+  if(has(/পাইকারি|wholesale/))return wholesaleReport();
+  if(mon)return monthReport(mon);
+  if(has(/মোট|মিলিয়ে|মিলিয়ে|total|summary|সারাংশ|হিসাব|হিসেব/))return summaryReport();
+  if(nt.length)return '❌ "<b>'+esc(nt.join(' '))+'</b>" নামে কোনো কাস্টমার পাওয়া যায়নি। বানান একটু বদলে বা ফোন নাম্বার দিয়ে চেষ্টা করুন।';
+  return helpHtml();
+}
+if(typeof window!=='undefined')window.jfAnswer=answer;
+
+/* ---------- ইউজার ইন্টারফেস (UI) ---------- */
+if(typeof document==='undefined'||!document.querySelector('.container'))return;
+
+function download(name,content,type){
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function mkSection(id,inner){
+  var s=document.createElement('div');s.id=id;s.className='content-section';s.style.display='none';s.innerHTML=inner;
+  document.querySelector('.container').appendChild(s);return s;
+}
+
+var CHIPS=['আজকের ফলোআপ','মিস হওয়া ফলোআপ','এই মাসের হিসাব','গত মাসের হিসাব','মে মাসের হিসাব','সেরা কাস্টমার','পেন্ডিং তালিকা','পাইকারি তালিকা','মূল্য তালিকা','সব মিলিয়ে হিসাব','সাহায্য'];
+mkSection('jfAiSection',
+  '<div class="jf-section-title">🤖 Jago AI সহকারী — নাম, ফোন নাম্বার বা মাস লিখে প্রশ্ন করুন</div>'+
+  '<div class="jf-chips">'+CHIPS.map(function(c){return '<button class="jf-chip" data-ask="'+c+'">'+c+'</button>';}).join('')+'</div>'+
+  '<div id="jfChat" class="jf-chat"></div>'+
+  '<div class="jf-inputbar"><input id="jfInput" type="text" placeholder="যেমন: রহিম / 017XXXXXXXX / মে মাসের হিসাব" autocomplete="off">'+
+  '<button class="jf-iconbtn mic" id="jfMic" title="মুখে বলুন">🎤</button><button class="jf-iconbtn" id="jfSend" title="পাঠান">➤</button></div>');
+
+mkSection('jfDashSection','<div class="jf-section-title">📈 ব্যবসার ড্যাশবোর্ড</div><div id="jfDashBody"></div>');
+
+mkSection('jfKhataSection',
+  '<div class="jf-section-title">👤 কাস্টমার খাতা — সব ফাইল মিলিয়ে প্রতিটি কাস্টমারের হিসাব</div>'+
+  '<div class="jf-toolbar"><input id="jfKhataSearch" type="text" placeholder="🔍 নাম বা নাম্বার দিয়ে খুঁজুন...">'+
+  '<select id="jfKhataFilter"><option value="all">সব কাস্টমার</option><option value="repeat">রিপিট কাস্টমার</option><option value="retail">খুচরা</option><option value="wholesale">পাইকারি</option><option value="pending">পেন্ডিং</option></select>'+
+  '<button class="btn btn-export" id="jfKhataCsv" style="max-width:190px">⬇️ কাস্টমার লিস্ট CSV</button></div>'+
+  '<div id="jfKhataBody" class="jf-panel"></div>');
+
+/* হোম মেনুতে নতুন ৩টি কার্ড */
+var grid=document.querySelector('.app-grid-menu');
+[['jfAiSection','AI সহকারী','🤖','bubble-purple'],['jfDashSection','ব্যবসার ড্যাশবোর্ড','📈','bubble-orange'],['jfKhataSection','কাস্টমার খাতা','👤','bubble-cyan']].forEach(function(x){
+  var c=document.createElement('div');c.className='app-menu-card';
+  c.innerHTML='<div class="app-icon-bubble '+x[3]+'">'+x[2]+'</div><div class="app-menu-title">'+x[1]+'</div>';
+  c.onclick=function(){jfOpen(x[0],x[1]);};
+  if(grid)grid.appendChild(c);
+});
+
+/* ভাসমান AI বাটন */
+var fab=document.createElement('button');fab.className='jf-ai-fab';fab.innerHTML='🤖 AI';fab.title='AI সহকারী';
+fab.onclick=function(){jfOpen('jfAiSection','AI সহকারী');};
+document.body.appendChild(fab);
+new MutationObserver(function(){fab.style.display=document.getElementById('jfAiSection').style.display==='block'?'none':'flex';}).observe(document.getElementById('jfAiSection'),{attributes:true,attributeFilter:['style']});
+
+var welcomed=false;
+function jfOpen(id,title){
+  openSection(id,title);
+  if(id==='jfDashSection')renderDash();
+  if(id==='jfKhataSection')renderKhata();
+  if(id==='jfAiSection'){
+    if(!welcomed){welcomed=true;addMsg('আসসালামু আলাইকুম! 👋 আমি Jago Food-এর AI সহকারী।<br>'+helpHtml(),'bot');}
+    setTimeout(function(){var i=document.getElementById('jfInput');if(i&&window.innerWidth>700)i.focus();},100);
+  }
+}
+
+function speak(text){
+  if(!('speechSynthesis' in window)){alert('এই ব্রাউজারে পড়ে শোনানোর সুবিধা নেই।');return;}
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text.slice(0,700));u.lang='bn-BD';u.rate=0.95;
+  var v=speechSynthesis.getVoices().filter(function(v){return /^bn/i.test(v.lang);})[0];if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+function addMsg(html,who){
+  var box=document.getElementById('jfChat'),d=document.createElement('div');
+  d.className='jf-msg '+(who==='user'?'jf-user':'jf-bot');d.innerHTML=html;
+  if(who!=='user'){var b=document.createElement('button');b.className='jf-speak';b.textContent='🔊 শুনুন';
+    b.onclick=function(){var t=d.innerText.replace('🔊 শুনুন','');speak(t);};d.appendChild(b);}
+  box.appendChild(d);box.scrollTop=Math.max(0,d.offsetTop-8);
+}
+function ask(q){
+  q=String(q||'').trim();if(!q)return;
+  addMsg(esc(q),'user');
+  var html;try{html=answer(q);}catch(e){console.error(e);html='দুঃখিত, হিসাব করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।';}
+  setTimeout(function(){addMsg(html,'bot');},150);
+}
+function jfAskFrom(q){
+  if(document.getElementById('jfAiSection').style.display!=='block')jfOpen('jfAiSection','AI সহকারী');
+  ask(q);
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-ask]');
+  if(b){e.preventDefault();jfAskFrom(b.getAttribute('data-ask'));}
+});
+var inp=document.getElementById('jfInput');
+document.getElementById('jfSend').onclick=function(){ask(inp.value);inp.value='';};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ask(inp.value);inp.value='';}});
+
+/* ভয়েস ইনপুট */
+var rec=null;
+document.getElementById('jfMic').onclick=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=this;
+  if(!SR){alert('আপনার ব্রাউজারে ভয়েস ইনপুট সাপোর্ট নেই। Google Chrome ব্যবহার করুন।');return;}
+  if(rec){rec.stop();return;}
+  rec=new SR();rec.lang='bn-BD';rec.interimResults=false;rec.maxAlternatives=1;
+  btn.classList.add('on');
+  rec.onresult=function(e){var t=e.results[0][0].transcript;ask(t);};
+  rec.onerror=function(e){if(e.error==='not-allowed')alert('মাইক্রোফোনের অনুমতি দিন।');};
+  rec.onend=function(){btn.classList.remove('on');rec=null;};
+  try{rec.start();}catch(err){btn.classList.remove('on');rec=null;}
+};
+
+/* ড্যাশবোর্ড */
+function renderDash(){
+  var el=document.getElementById('jfDashBody');if(!el)return;
+  var now=new Date(),cur=localDate().slice(0,7),p=new Date(now.getFullYear(),now.getMonth()-1,1),pk=p.getFullYear()+'-'+pad(p.getMonth()+1);
+  var all=records(),ok=all.filter(function(r){return r.type==='retail'&&isOk(r);});
+  var curR=ok.filter(function(r){return ym(r.it.date)===cur;}),cnet=netOf(curR),pnet=netOf(ok.filter(function(r){return ym(r.it.date)===pk;}));
+  var ch=pnet>0?Math.round((cnet-pnet)/pnet*100):null;
+  var t=localDate(),todayN=all.filter(function(r){return r.it.followupDate===t||r.it.feedbackDate===t;}).length;
+  var od=overdueList(),cs=customers(),rep=cs.filter(function(c){return c.orders>=2;}).length;
+  var h='<div class="jf-kpis">'+
+    '<div class="jf-kpi"><small>এই মাসের আসল টাকা</small><b>'+tk(cnet)+'</b>'+(ch!==null?'<em class="'+(ch>=0?'jf-up':'jf-down')+'">'+(ch>=0?'▲ ':'▼ ')+Math.abs(ch)+'% গত মাসের তুলনায়</em>':'')+'</div>'+
+    '<div class="jf-kpi"><small>এই মাসের অর্ডার</small><b>'+curR.length+'টি</b><em>ডেলিভারি চার্জ '+tk(sumF(curR,'deliveryCharge'))+'</em></div>'+
+    '<div class="jf-kpi"><small>মোট কাস্টমার</small><b>'+cs.length+' জন</b><em>রিপিট '+rep+' জন</em></div>'+
+    '<div class="jf-kpi" style="border-left-color:#e74c3c"><small>আজকের ফলোআপ</small><b>'+todayN+'টি</b><em>মিস হয়েছে '+od.length+'টি</em></div>'+
+    '<div class="jf-kpi" style="border-left-color:#8e44ad"><small>পাইকারি / পেন্ডিং</small><b>'+(D().wholesaleCustomers||[]).length+' / '+(D().pendingCustomers||[]).length+'</b></div>'+
+    '</div>';
+  var ms=[];for(var i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1));}
+  var vals=ms.map(function(k){return netOf(ok.filter(function(r){return ym(r.it.date)===k;}));}),mx=Math.max.apply(null,vals.concat([1]));
+  h+='<div class="jf-panel"><h3>📊 গত ৬ মাসের আসল বিক্রি (চার্জ বাদে)</h3><div class="jf-bars">'+ms.map(function(k,i){
+    return '<div class="jf-bar" data-ask="'+k+' মাসের হিসাব" style="cursor:pointer"><i>'+short(vals[i])+'</i><div class="b" style="height:'+Math.round(vals[i]/mx*70)+'%"></div><span>'+MONTH_BN[+k.slice(5)-1]+'</span></div>';}).join('')+'</div><div style="font-size:11px;color:#7f8c8d;margin-top:6px">যেকোনো মাসের বারে চাপ দিলে বিস্তারিত হিসাব দেখাবে।</div></div>';
+  var st={};all.filter(function(r){return r.type==='retail';}).forEach(function(r){var s=r.it.orderStatus||'N/A';st[s]=(st[s]||0)+1;});
+  h+='<div class="jf-panel"><h3>📦 অর্ডার স্ট্যাটাস (সব সময়)</h3>'+(Object.keys(st).length?Object.keys(st).map(function(s){return '<span class="jf-tag" style="font-size:12px;padding:5px 10px;margin:3px">'+esc(s)+': '+st[s]+'</span>';}).join(''):'এখনো অর্ডার নেই।')+'</div>';
+  var top=cs.filter(function(c){return c.orders>0;}).sort(function(a,b){return (b.total-b.delivery)-(a.total-a.delivery);}).slice(0,5);
+  h+='<div class="jf-panel"><h3>🏆 সেরা ৫ কাস্টমার</h3>'+(top.length?top.map(function(c,i){return '<div class="jf-row"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><br><small>📞 '+esc(c.number)+' | অর্ডার '+c.orders+'টি | '+tk(c.total-c.delivery)+'</small></div>'+askBtn(c)+'</div>';}).join(''):'এখনো ডেটা নেই।')+'</div>';
+  h+='<div class="jf-panel"><h3>⚠️ তারিখ পেরিয়ে যাওয়া ফলোআপ (গত ৩০ দিন)</h3>'+(od.length?od.slice(0,15).map(function(x){var it=x.r.it;return '<div class="jf-row"><div><b>'+esc(it.name||'নাম নেই')+'</b> <span class="jf-tag">'+TYPE_LBL[x.r.type]+'</span><br><small>'+x.label+': '+fmtD(x.date)+' | 📞 '+esc(it.number||'-')+'</small></div><div class="card-actions-group">'+(it.number?'<a class="call-btn" href="tel:'+esc(it.number)+'">📞 Call</a>':'')+askBtn({number:it.number,name:it.name})+'</div></div>';}).join(''):'✅ কোনো মিস হওয়া ফলোআপ নেই।')+'</div>';
+  h+='<div class="jf-panel"><h3>💾 ডেটা ব্যাকআপ</h3><div style="font-size:13px;margin-bottom:10px">সব ফাইল, কাস্টমার ও মূল্য তালিকা একটি ফাইলে মোবাইলে সেভ করে রাখুন। মাসে অন্তত একবার নেওয়া ভালো।</div><button class="btn btn-print" id="jfBackupBtn" style="max-width:240px">⬇️ ব্যাকআপ ডাউনলোড</button></div>';
+  el.innerHTML=h;
+  document.getElementById('jfBackupBtn').onclick=function(){download('JagoFood_Backup_'+localDate()+'.json',JSON.stringify(D(),null,2),'application/json');};
+}
+
+/* কাস্টমার খাতা */
+function renderKhata(){
+  var el=document.getElementById('jfKhataBody');if(!el)return;
+  var q=toEn(document.getElementById('jfKhataSearch').value).toLowerCase().trim(),f=document.getElementById('jfKhataFilter').value;
+  var list=customers();
+  if(q){var qd=digits(q);list=list.filter(function(c){return N(c.name).toLowerCase().indexOf(q)>=0||(qd.length>=3&&digits(c.number).indexOf(qd)>=0);});}
+  if(f==='repeat')list=list.filter(function(c){return c.orders>=2;});else if(f!=='all')list=list.filter(function(c){return c.types.has(f);});
+  list.sort(function(a,b){return String(b.last).localeCompare(String(a.last));});
+  var h='<div style="font-size:13px;margin-bottom:6px">মোট <b>'+list.length+' জন</b> কাস্টমার</div>';
+  if(!list.length)h+='<div style="padding:20px;text-align:center;color:#7f8c8d">কোনো কাস্টমার পাওয়া যায়নি!</div>';
+  h+=list.slice(0,200).map(function(c,i){
+    var tags='';c.types.forEach(function(t){if(t!=='retail')tags+='<span class="jf-tag">'+TYPE_LBL[t]+'</span>';});
+    if(c.orders>=2)tags+='<span class="jf-tag">রিপিট</span>';
+    return '<div class="jf-row"><div><b>'+(i+1)+'. '+esc(c.name||'নাম নেই')+'</b>'+tags+'<br><span class="red-phone-highlight" style="font-size:13px">📞 '+esc(c.number||'-')+'</span><br><small>অর্ডার: '+c.orders+'টি | আসল টাকা: '+tk(c.total-c.delivery)+' | শেষ: '+fmtD(c.last)+'</small></div>'+
+      '<div class="card-actions-group">'+(c.number?'<a class="call-btn" href="tel:'+esc(c.number)+'">📞</a><a class="wa-btn" target="_blank" href="https://wa.me/'+waNum(c.number)+'">💬</a>':'')+askBtn(c)+'</div></div>';
+  }).join('');
+  if(list.length>200)h+='<div style="font-size:12px;margin-top:8px">প্রথম ২০০ জন দেখানো হচ্ছে — নির্দিষ্ট কাউকে পেতে সার্চ করুন।</div>';
+  el.innerHTML=h;
+}
+document.getElementById('jfKhataSearch').addEventListener('input',renderKhata);
+document.getElementById('jfKhataFilter').addEventListener('change',renderKhata);
+document.getElementById('jfKhataCsv').onclick=function(){
+  var csv='\uFEFFName,Number,Orders,Total Price,Delivery,Net,Last Date,Type\n';
+  customers().forEach(function(c){var tps=[];c.types.forEach(function(t){tps.push(TYPE_LBL[t]);});
+    csv+=[c.name,c.number,c.orders,c.total,c.delivery,c.total-c.delivery,c.last,tps.join('/')].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',')+'\n';});
+  download('JagoFood_Customers_'+localDate()+'.csv',csv,'text/csv;charset=utf-8');
+};
+
+/* ক্লাউডে নতুন ডেটা এলে খোলা নতুন সেকশন রিফ্রেশ */
+function refreshVisible(){
+  var a=document.getElementById('jfDashSection'),b=document.getElementById('jfKhataSection');
+  if(a&&a.style.display==='block')renderDash();
+  if(b&&b.style.display==='block')renderKhata();
+}
+try{db.collection("app_data").doc(docId).onSnapshot(function(){setTimeout(refreshVisible,120);});}catch(e){console.warn('Jago add-on sync:',e);}
+})();
+</script>
+<!-- ===== Jago Food PRO ADD-ON শেষ ===== -->
+
+
+<!-- ================================================================== -->
+<!-- ===== Jago Food PRO v3 ADD-ON : অ্যাপ-জ্ঞান AI + প্রফেশনাল ডিজাইন ===== -->
+<!-- আগের কোনো কোড/ডেটা পরিবর্তন বা মোছা হয়নি — শুধু নতুন অংশ যোগ হয়েছে   -->
+<!-- ================================================================== -->
+<style>
+body{font-family:'Hind Siliguri','Noto Sans Bengali','Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(160deg,#fdf1e7 0%,#f0f2f5 45%,#eaf2fb 100%);background-attachment:fixed}
+body.dark-mode{background:linear-gradient(160deg,#16110d 0%,#121212 50%,#0e1520 100%);background-attachment:fixed}
+*{font-family:inherit}
+::selection{background:var(--primary-color);color:#fff}
+.container{border-radius:22px;box-shadow:0 12px 40px rgba(211,84,0,.10),0 2px 8px rgba(0,0,0,.06);border:1px solid var(--border-color)}
+.top-bar-controls{position:sticky;top:0;z-index:50;background:var(--card-bg);padding:8px 4px;margin:-4px -4px 10px;border-radius:12px;backdrop-filter:blur(8px)}
+.toggle-btn{transition:transform .15s,background .2s}.toggle-btn:hover{transform:scale(1.05)}
+.sync-status{border-radius:20px;padding:5px 12px;box-shadow:0 2px 8px rgba(39,174,96,.35)}
+.brand-header{background:linear-gradient(135deg,#d35400 0%,#e67e22 55%,#f39c12 100%);border:none;border-radius:18px;padding:18px 12px;box-shadow:0 8px 22px rgba(211,84,0,.30);color:#fff}
+.brand-header h1,.brand-header p,.brand-header #headerTitle,.brand-header #headerSub{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.brand-header .app-logo{background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.brand-header .back-btn{background:#fff!important;color:#d35400!important;border:none;border-radius:20px;font-weight:bold;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.app-menu-card{border-radius:20px;border:1px solid var(--border-color);transition:transform .2s,box-shadow .2s,border-color .2s}
+.app-menu-card:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(211,84,0,.18);border-color:var(--primary-color)}
+.app-menu-card:active{transform:scale(.96)}
+.app-icon-bubble{box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.content-section,#homeView{animation:jfFade .35s ease}
+@keyframes jfFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:var(--primary-color)!important;box-shadow:0 0 0 3px rgba(211,84,0,.18)}
+.btn{transition:transform .15s,box-shadow .2s,filter .2s}.btn:hover{filter:brightness(1.07);box-shadow:0 5px 14px rgba(0,0,0,.2)}.btn:active{transform:scale(.97)}
+.fab,.jf-ai-fab{transition:transform .2s}.fab:hover,.jf-ai-fab:hover{transform:scale(1.08)}
+.jf-ai-fab{animation:jfGlow 2.6s infinite}
+@keyframes jfGlow{0%,100%{box-shadow:0 6px 16px rgba(0,0,0,.3)}50%{box-shadow:0 6px 26px rgba(142,68,173,.65)}}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:8px}
+.jf-hello{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 2px 10px}
+.jf-hello b{font-size:17px}.jf-hello small{color:#7f8c8d;font-size:12px}
+.jf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.jf-stat{background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 10px rgba(0,0,0,.05)}
+.jf-stat i{font-style:normal;font-size:24px}.jf-stat b{display:block;font-size:20px;line-height:1.1}.jf-stat small{font-size:11px;color:#7f8c8d}
+.jf-hsearch{width:100%;padding:13px 16px;border:2px solid var(--border-color);border-radius:14px;background:var(--input-bg);color:var(--text-color);font-size:14px;margin-bottom:14px}
+.jf-askbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;background:linear-gradient(135deg,#8e44ad,#2980b9);padding:12px 14px;border-radius:16px;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(41,128,185,.3)}
+.jf-askbar span{flex:1;font-size:13.5px}.jf-askbar b{background:#fff;color:#8e44ad;border-radius:12px;padding:5px 12px;font-size:12px}
+.jf-help{position:absolute;right:10px;top:10px;border:none;border-radius:20px;background:#fff;color:#8e44ad;font-weight:bold;font-size:12px;padding:7px 12px;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer;display:none}
+.jf-kbtn{margin:3px 4px 3px 0}
+.jf-steps{margin:6px 0 6px 18px;display:flex;flex-direction:column;gap:4px}
+.jf-open{background:#27ae60}.jf-ask2{background:#8e44ad}
+.jf-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#2c3e50;color:#fff;padding:10px 18px;border-radius:24px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:9999;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.jf-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.jf-footer{text-align:center;font-size:11px;color:#7f8c8d;margin-top:22px;padding-top:12px;border-top:1px dashed var(--border-color)}
+@media print{.jf-hello,.jf-stats,.jf-hsearch,.jf-askbar,.jf-help,.jf-toast,.jf-footer{display:none!important}}
+</style>
+
+
+<style>
+/* ===== v4 : প্রিমিয়াম ইউনিক ডিজাইন ===== */
+:root{--gold:#f5b94a;--ink:#2a1608;--glass:rgba(255,255,255,.14)}
+body{background:radial-gradient(1200px 500px at 85% -10%,rgba(245,185,74,.28),transparent 60%),radial-gradient(900px 500px at -10% 10%,rgba(211,84,0,.18),transparent 60%),linear-gradient(180deg,#fff7ee,#f1f3f7 60%)!important;background-attachment:fixed!important}
+body.dark-mode{background:radial-gradient(1000px 500px at 90% -10%,rgba(245,185,74,.12),transparent 60%),linear-gradient(180deg,#14100c,#0f1218)!important}
+.container{background:var(--card-bg);border:none;border-radius:28px;box-shadow:0 30px 70px -20px rgba(120,50,0,.35),0 0 0 1px rgba(211,84,0,.08)}
+.brand-header{background:linear-gradient(135deg,#2a1608 0%,#7a3207 48%,#d35400 100%)!important;border-radius:24px;padding:22px 14px 20px;position:relative;overflow:hidden;box-shadow:0 18px 40px -12px rgba(122,50,7,.65)}
+.brand-header::before{content:"";position:absolute;width:260px;height:260px;right:-70px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(245,185,74,.55),transparent 65%)}
+.brand-header::after{content:"";position:absolute;width:200px;height:200px;left:-60px;bottom:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 65%)}
+.brand-header>*{position:relative;z-index:1}
+.brand-header h1{letter-spacing:.5px;font-weight:700}
+.brand-header .app-logo{background:linear-gradient(145deg,#fff,#ffe9c9)!important;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 -3px 0 rgba(211,84,0,.25)}
+.top-bar-controls{background:transparent;backdrop-filter:none;padding:4px 2px}
+.toggle-btn{background:var(--card-bg);box-shadow:0 2px 10px rgba(0,0,0,.1);border:1px solid var(--border-color)}
+.promo-display-box{border-radius:20px!important;border:1px solid rgba(245,185,74,.5)!important;box-shadow:0 10px 26px -12px rgba(211,84,0,.45)}
+
+.jf-hello b{font-size:19px;background:linear-gradient(90deg,#d35400,#f39c12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jf-hero{background:linear-gradient(135deg,#1c1109,#3a1d0b 55%,#5a2a0d);border-radius:22px;padding:18px 18px 12px;margin-bottom:12px;color:#fff;position:relative;overflow:hidden;box-shadow:0 16px 34px -14px rgba(0,0,0,.6);border:1px solid rgba(245,185,74,.35)}
+.jf-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(245,185,74,.45),transparent 65%)}
+.jf-hero-top{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1}
+.jf-hero small{display:block;font-size:12px;opacity:.75;margin-bottom:4px}
+.jf-hero strong{font-size:30px;font-weight:700;letter-spacing:.5px;color:var(--gold);text-shadow:0 2px 14px rgba(245,185,74,.4)}
+.jf-live{font-size:11px;color:#6ee7a0;background:rgba(110,231,160,.12);border:1px solid rgba(110,231,160,.35);padding:3px 10px;border-radius:20px;animation:jfBlink 2s infinite}
+@keyframes jfBlink{50%{opacity:.45}}
+.jf-hero-line{height:3px;margin-top:12px;border-radius:3px;background:linear-gradient(90deg,var(--gold),transparent)}
+.jf-stats{grid-template-columns:repeat(3,1fr)}
+.jf-stat{flex-direction:column;align-items:flex-start;gap:6px;border:none;border-radius:18px;padding:14px;background:linear-gradient(160deg,var(--card-bg),var(--bg-color));box-shadow:0 8px 22px -12px rgba(0,0,0,.35),inset 0 0 0 1px var(--border-color);position:relative;overflow:hidden}
+.jf-stat::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,#d35400,var(--gold))}
+.jf-stat i{font-size:22px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
+.jf-stat b{font-size:22px}
+.jf-askbar{background:linear-gradient(120deg,#4a1d8f,#2563eb 60%,#06b6d4);border-radius:20px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 14px 30px -12px rgba(37,99,235,.7)}
+.jf-askbar::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);animation:jfShine 3.6s infinite}
+@keyframes jfShine{to{transform:translateX(120%)}}
+.jf-askbar b{color:#2563eb;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.jf-hsearch{border-radius:18px;padding:14px 18px;background:var(--card-bg);box-shadow:0 8px 22px -14px rgba(0,0,0,.4)}
+
+.app-grid-menu{gap:14px!important}
+.app-menu-card{position:relative;overflow:hidden;border:none!important;border-radius:22px!important;background:linear-gradient(160deg,var(--card-bg),var(--bg-color))!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.45),inset 0 0 0 1px var(--border-color)!important}
+.app-menu-card::after{content:"";position:absolute;right:-26px;bottom:-26px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(245,185,74,.35),transparent 70%);transition:transform .3s}
+.app-menu-card:hover{transform:translateY(-6px) scale(1.02)!important;box-shadow:0 22px 34px -14px rgba(211,84,0,.5),inset 0 0 0 1.5px var(--primary-color)!important}
+.app-menu-card:hover::after{transform:scale(2)}
+.app-icon-bubble{border-radius:18px!important;box-shadow:0 10px 18px -6px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.4)!important}
+.app-menu-title{font-weight:600;position:relative;z-index:1}
+
+.content-section{border-radius:20px}
+.btn-add{background:linear-gradient(135deg,#d35400,#f39c12)!important;border-radius:14px!important;box-shadow:0 10px 20px -8px rgba(211,84,0,.6)}
+.back-btn{border-radius:22px!important}
+.jf-ai-fab{background:linear-gradient(135deg,#4a1d8f,#2563eb)!important}
+.jf-footer{color:var(--primary-color);font-weight:600;letter-spacing:.3px}
+@media(max-width:480px){.jf-hero strong{font-size:26px}.jf-stat b{font-size:19px}.container{padding:12px;border-radius:22px}}
+</style>
+
+<script>
+(function(){
+'use strict';
+var BNd='০১২৩৪৫৬৭৮৯';
+function toEn(s){return String(s==null?'':s).normalize('NFC').replace(/[০-৯]/g,function(d){return BNd.indexOf(d);});}
+function bn(n){return String(n).replace(/\d/g,function(d){return BNd[d];});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function D(){try{return jagoAppData||{};}catch(e){return {};}}
+function cnt(a){return Array.isArray(a)?a.length:0;}
+function sheetsInfo(){var s=D().sheets||{},f=0,o=0,m=0;Object.keys(s).forEach(function(k){f++;var d=(s[k]||{}).data||[];o+=cnt(d);d.forEach(function(it){if(it&&it.orderStatus!=='Cancelled'){var n=Number(toEn(it.price).replace(/[^0-9.]/g,''));if(!isNaN(n))m+=n;}});});return {f:f,o:o,s:m};}
+function priceTable(obj){var h='<div class="jf-tablewrap"><table><tr><th>পণ্য</th><th>দাম</th></tr>';Object.keys(obj||{}).forEach(function(k){h+='<tr><td>'+esc(k)+'</td><td>৳ '+esc(obj[k])+'</td></tr>';});return h+'</table></div>';}
+
+/* ---------- অ্যাপের সব অপশনের জ্ঞানভান্ডার ---------- */
+var KB=[
+{id:'confirm_pending',sec:'confirmPendingCustomerSection',icon:'📝',name:'কনফার্ম পেন্ডিং কাস্টোমার',re:/কনফার্ম.*পেন্ডিং|পেন্ডিং.*কনফার্ম/,
+ about:'পেন্ডিং হিসেবে রাখা কাস্টমারদের তালিকা দেখে, যখন তারা অর্ডার নিতে রাজি হয় তখন এক ক্লিকে কনফার্ম করার জায়গা।',
+ steps:['হোম থেকে "কনফার্ম পেন্ডিং কাস্টোমার" কার্ডে ট্যাপ করুন।','তালিকায় নাম, নাম্বার, পণ্য ও কল করার সময় দেখুন।','কাস্টমার রাজি হলে কনফার্ম বাটন চাপুন — সে সাধারণ তালিকায় চলে যাবে।','দরকার না হলে ডিলিট বাটনে মুছে ফেলুন।'],
+ tip:'আগে "পেন্ডিং কাস্টোমার" অপশনে এন্ট্রি দিতে হবে, তারপর এখানে তালিকা আসবে।',
+ stat:function(){return '⏳ এখন পেন্ডিং কাস্টমার: <b>'+bn(cnt(D().pendingCustomers))+' জন</b>';}},
+{id:'confirm_wholesale',sec:'confirmWholesaleSection',icon:'📋',name:'কনফার্ম পাইকারি কাস্টমার',re:/কনফার্ম.*পাইকারি|পাইকারি.*কনফার্ম/,
+ about:'সেভ করা সব পাইকারি কাস্টমারের তথ্য ১, ২, ৩ সিরিয়াল নম্বর দিয়ে সাজানো থাকে এবং এখান থেকেই যোগাযোগ করা যায়।',
+ steps:['হোম থেকে "কনফার্ম পাইকারি কাস্টমার" খুলুন।','প্রতিটি কার্ডে নাম, নাম্বার, খোলা জিনিস, সিওর % ও কথার নোট দেখুন।','কল/হোয়াটসঅ্যাপ বাটনে সরাসরি যোগাযোগ করুন।','এডিট বাটনে তথ্য ঠিক করে সেভ করুন, অপ্রয়োজনীয় হলে ডিলিট করুন।'],
+ tip:'AI-কে "পাইকারি তালিকা" লিখলে সব পাইকারি কাস্টমার একসাথে দেখাবে।',
+ stat:function(){return '📋 মোট পাইকারি কাস্টমার: <b>'+bn(cnt(D().wholesaleCustomers))+' জন</b>';}},
+{id:'add_wholesale',sec:'wholesaleCustomerSection',icon:'👥',name:'অ্যাড পাইকারি কাস্টমার',re:/(অ্যাড|এড|এ্যাড|add).*পাইকারি|পাইকারি.*(এন্ট্রি|সেভ|সিওর)|পাইকারি কাস্টো?মার/,
+ about:'নতুন পাইকারি কাস্টমারের সব খোলা জিনিস ও আলোচনার বিবরণসহ এন্ট্রি নেওয়ার ফর্ম।',
+ steps:['হোমে "অ্যাড পাইকারি কাস্টমার" চাপুন।','তারিখ, কাস্টমারের নাম ও ফোন নাম্বার দিন।','"সব খোলা জিনিস" ঘরে পণ্য ও পরিমাণ লিখুন (যেমন: মরিচ গুঁড়া ৫ কেজি)।','সিওর কত % (১০%–১০০%) সিলেক্ট করুন ও কল/ফলোআপের তারিখ দিন।','কী কথা হয়েছে লিখে "কাস্টমার তথ্য সেভ করুন" চাপুন।'],
+ tip:'সেভ করা তথ্য "কনফার্ম পাইকারি কাস্টমার" অপশনে সিরিয়াল সহ দেখা যাবে।',
+ stat:function(){return '👥 এখন পর্যন্ত সেভ: <b>'+bn(cnt(D().wholesaleCustomers))+' জন</b>';}},
+{id:'pending',sec:'pendingCustomerSection',icon:'⏳',name:'পেন্ডিং কাস্টোমার',re:/পেন্ডিং|pending/,
+ about:'কাস্টমার এখনই না নিয়ে পরে (১০ মিনিট, ১ ঘণ্টা বা ২-৩ দিন পর) নিতে চাইলে তার নোট ও সময় লিখে রাখার জায়গা।',
+ steps:['হোম থেকে "পেন্ডিং কাস্টোমার" খুলুন।','তারিখ, নাম, ফোন নাম্বার ও পণ্য-পরিমাণ লিখুন।','কখন কল করতে হবে সেই তারিখ/সময় দিন।','কেন নিচ্ছে না বা কখন নেবে — বিস্তারিত নোট লিখে "পেন্ডিং কাস্টমার সেভ করুন" চাপুন।'],
+ tip:'নির্ধারিত সময়ে মনে করিয়ে দিতে AI-কে "মিস হওয়া ফলোআপ" জিজ্ঞেস করুন।',
+ stat:function(){return '⏳ পেন্ডিং আছে: <b>'+bn(cnt(D().pendingCustomers))+' জন</b>';}},
+{id:'confirm_files',sec:'confirmFilesSection',icon:'✅',name:'কনফার্ম ফাইল',re:/কনফার্ম.*(ফাইল|শিট)/,
+ about:'কনফার্ম হওয়া ফাইলগুলো দেখা, প্রিন্ট, PDF ও Excel/CSV এক্সপোর্ট করার জায়গা।',
+ steps:['হোম থেকে "কনফার্ম ফাইল" খুলুন।','নাম লিখে সার্চ করে ফাইল বেছে নিন ও খুলুন।','নাম বা ফোন নাম্বার দিয়ে ভেতরে খুঁজুন।','প্রিন্ট / PDF / CSV বাটন দিয়ে রিপোর্ট নিন।'],
+ tip:'CSV ফাইল Excel বা Google Sheets-এ সরাসরি খোলা যায়।',stat:function(){return '';}},
+{id:'monthly',sec:'monthlyReportSection',icon:'📊',name:'মাসিক রিপোর্ট',re:/মাসিক রিপোর্ট|মান্থলি|monthly/,
+ about:'প্রতিটি ফাইলের মাসভিত্তিক রিপোর্ট — ডেলিভারি চার্জ বাদ দিয়ে আসল টাকার হিসাব।',
+ steps:['হোম থেকে "মাসিক রিপোর্ট" খুলুন।','ফাইলের নাম লিখে সার্চ করুন।','কার্ডে মাসের মোট টাকা ও ডেলিভারি চার্জ বাদে নিট টাকা দেখুন।'],
+ tip:'দ্রুত জানতে AI-কে "এই মাসের হিসাব" বা "মে মাসের হিসাব" লিখুন।',stat:function(){return '';}},
+{id:'delivery',sec:'deliveryChargeSection',icon:'🚚',name:'ডেলিভারি চার্জ হিসাব',re:/ডেলিভারি|delivery/,
+ about:'প্রতিটি ফাইলে মোট কত ডেলিভারি চার্জ জমেছে তার হিসাব।',
+ steps:['হোম থেকে "ডেলিভারি চার্জ হিসাব" খুলুন।','ফাইলের নাম দিয়ে সার্চ করুন।','কার্ডে মোট চার্জ দেখুন।'],
+ tip:'অর্ডার এন্ট্রির সময় "Delivery Charge" ঘরটি ঠিকভাবে পূরণ করলেই হিসাব সঠিক হবে।',stat:function(){return '';}},
+{id:'followup',sec:'followupSection',icon:'⭐',name:'ফলাফল ও ফিডব্যাক',re:/ফলোআপ|ফলো-আপ|ফলো আপ|ফিডব্যাক|ফলাফল|followup|feedback/,
+ about:'প্রতিদিনের ফলো-আপ, কল ও ফিডব্যাকের এলার্ট ড্যাশবোর্ড — কাকে আজ কল করতে হবে এক নজরে।',
+ steps:['হোম থেকে "ফলাফল ও ফিডব্যাক" খুলুন।','আজকের ও মিস হওয়া ফলোআপ তালিকা দেখুন।','কার্ড থেকে কল বা হোয়াটসঅ্যাপে যোগাযোগ করুন।'],
+ tip:'AI-কে "আজকের ফলোআপ" বা "মিস হওয়া ফলোআপ" লিখলে তালিকা সাজিয়ে দেবে।',stat:function(){return '';}},
+{id:'wholesale_price',sec:'wholesaleSection',icon:'🏷️',name:'পাইকারি মূল্য',re:/পাইকারি.*(মূল্য|দাম|রেট|তালিকা)/,
+ about:'৮টি পণ্যের পাইকারি রেট দেখা ও পরিবর্তন করার বোর্ড। দাম বদলালে ক্লাউডে সেভ হয়ে সব ডিভাইসে আপডেট হয়।',
+ steps:['হোম থেকে "পাইকারি মূল্য" খুলুন।','পণ্যের দামের ঘরে নতুন দাম লিখুন।','সেভ হলে সব মোবাইলে একই দাম দেখা যাবে।'],
+ tip:'দাম জানতে AI-কে সরাসরি "মরিচের দাম কত" লিখতে পারেন।',
+ stat:function(){return '<b>বর্তমান পাইকারি দাম:</b>'+priceTable(D().wholesalePrices);}},
+{id:'retail_price',sec:'retailSection',icon:'🛒',name:'খুচরা মূল্য',re:/খুচরা.*(মূল্য|দাম|রেট|তালিকা)|মূল্য তালিকা|কম্বো/,
+ about:'পণ্য ও কম্বো প্যাকেজ ১, ২, ৩ এর খুচরা দাম দেখা ও পরিবর্তন করার বোর্ড।',
+ steps:['হোম থেকে "খুচরা মূল্য" খুলুন।','পণ্য বা কম্বো প্যাকেজের দাম বদলান।','পরিবর্তন সাথে সাথে ক্লাউডে সেভ হয়।'],
+ tip:'পাইকারি ও খুচরা রেট আলাদা — দুটোই আলাদা অপশনে সম্পাদনা হয়।',
+ stat:function(){return '<b>বর্তমান খুচরা দাম:</b>'+priceTable(D().retailPrices);}},
+{id:'features',sec:'featuresSection',icon:'📱',name:'অ্যাপসের বিশেষত্ব',re:/বিশেষত্ব/,
+ about:'অ্যাপের সব অপশনের সংক্ষিপ্ত পরিচিতি একটি পেজে।',steps:['হোম থেকে "অ্যাপসের বিশেষত্ব" খুলুন।','সব অপশনের কাজ পড়ুন।'],tip:'বিস্তারিত জানতে এখানে AI-কে যেকোনো অপশনের নাম লিখে জিজ্ঞেস করুন।',stat:function(){return '';}},
+{id:'dashboard',sec:'jfDashSection',icon:'📈',name:'ব্যবসার ড্যাশবোর্ড',re:/ড্যাশবোর্ড|dashboard|চার্ট|গ্রাফ/,
+ about:'পুরো ব্যবসার সারসংক্ষেপ: মোট বিক্রি, ডেলিভারি চার্জ, মাসভিত্তিক বার চার্ট ও সেরা কাস্টমার।',
+ steps:['হোম থেকে "ব্যবসার ড্যাশবোর্ড" খুলুন।','উপরের কার্ডে মোট সংখ্যা দেখুন।','নিচের বার চার্টে মাসভিত্তিক বিক্রি তুলনা করুন।'],tip:'ডেটা সব ফাইল মিলিয়ে নিজে থেকেই হিসাব হয়।',stat:function(){return '';}},
+{id:'khata',sec:'jfKhataSection',icon:'👤',name:'কাস্টমার খাতা',re:/খাতা|রিপিট|repeat/,
+ about:'সব ফাইল মিলিয়ে প্রতিটি কাস্টমারের একত্র হিসাব; রিপিট, খুচরা, পাইকারি ও পেন্ডিং আলাদা ফিল্টার করা যায়।',
+ steps:['হোম থেকে "কাস্টমার খাতা" খুলুন।','নাম বা নাম্বার দিয়ে খুঁজুন।','ফিল্টার থেকে ধরন বেছে নিন।','"কাস্টমার লিস্ট CSV" বাটনে তালিকা ডাউনলোড করুন।'],tip:'কোনো কাস্টমারের বিস্তারিত দেখতে "🤖 বিস্তারিত" বাটন চাপুন।',stat:function(){return '';}},
+{id:'backup',icon:'💾',name:'ডেটা ব্যাকআপ',re:/ব্যাকআপ|backup|রিস্টোর/,
+ about:'সব ফাইল, কাস্টমার ও মূল্য তালিকা একটি JSON ফাইলে মোবাইলে সংরক্ষণ করার সুবিধা।',
+ steps:['হোম থেকে "ব্যবসার ড্যাশবোর্ড" খুলুন।','নিচে "ডেটা ব্যাকআপ" অংশে ডাউনলোড বাটন চাপুন।','ফাইলটি Google Drive বা নিরাপদ জায়গায় রাখুন।'],tip:'প্রতি সপ্তাহে একবার ব্যাকআপ নেওয়া ভালো অভ্যাস।',stat:function(){return '';}},
+{id:'ai',icon:'🤖',name:'AI সহকারী',re:/\bai\b|এআই|সহকারী|ভয়েস|মাইক|voice/,
+ about:'কাস্টমারের নাম/নাম্বার, মাস, ফলোআপ, দাম ও অ্যাপের যেকোনো অপশন সম্পর্কে প্রশ্নের উত্তর দেয়। 🎤 দিয়ে মুখে বলা যায়, 🔊 দিয়ে উত্তর শোনা যায়।',
+ steps:['নিচের বাঁ দিকের "🤖 AI" বাটন বা হোমের AI কার্ড চাপুন।','লিখুন, যেমন: "রহিম", "মে মাসের হিসাব", "পেন্ডিং কিভাবে অ্যাড করব"।','🎤 চেপে বাংলায় বলুন (Chrome ব্রাউজারে ভালো চলে)।'],tip:'প্রতিটি অপশনের ভেতরে ওপরের ❓ বাটন চাপলে ওই অপশনের গাইড পাবেন।',stat:function(){return '';}},
+{id:'dark',icon:'🌙',name:'ডার্ক মোড',re:/ডার্ক|dark|নাইট/,about:'রাতে চোখের আরামের জন্য অন্ধকার থিম।',steps:['একদম উপরের বাঁ দিকের "🌙 / ☀️ মোড" বাটন চাপুন।','আবার চাপলে লাইট মোডে ফিরবে।'],tip:'আপনার পছন্দ ক্লাউডে সেভ থাকে।',stat:function(){return '';}},
+{id:'sync',icon:'☁️',name:'ক্লাউড সিঙ্ক',re:/সিঙ্ক|sync|ক্লাউড|অনলাইন|ফায়ারবেস|firebase|ডিভাইস/,
+ about:'সব ডেটা Firebase ক্লাউডে সেভ হয়, তাই একাধিক মোবাইলে একই ডেটা রিয়েল-টাইমে দেখা যায়।',steps:['উপরে ডানে সবুজ "অনলাইন সিঙ্ক একটিভ" ব্যাজ দেখুন।','যেকোনো মোবাইলে অ্যাপ খুললে একই ডেটা পাবেন।'],tip:'ইন্টারনেট না থাকলে সিঙ্ক হবে না — নেট এলে আবার চালু হবে।',stat:function(){return '';}},
+{id:'export',icon:'🖨️',name:'প্রিন্ট / PDF / Excel',re:/প্রিন্ট|পিডিএফ|pdf|excel|এক্সেল|csv|এক্সপোর্ট/,
+ about:'ফাইলের রিপোর্ট প্রিন্ট করা, PDF বানানো বা Excel/CSV এ নামানো যায়।',steps:['"কনফার্ম ফাইল" থেকে ফাইল খুলুন।','প্রিন্ট বা CSV এক্সপোর্ট বাটন চাপুন।','PDF চাইলে প্রিন্ট ডায়ালগে "Save as PDF" বেছে নিন।'],tip:'কাস্টমার তালিকা চাইলে "কাস্টমার খাতা" থেকে CSV নিন।',stat:function(){return '';}},
+{id:'contact',icon:'📞',name:'কল ও হোয়াটসঅ্যাপ',re:/হোয়াটসঅ্যাপ|whatsapp|যোগাযোগ/,
+ about:'কাস্টমার কার্ড থেকে এক ট্যাপে কল বা হোয়াটসঅ্যাপে মেসেজ করা যায়।',steps:['যেকোনো কাস্টমার কার্ড/তালিকায় কল বা WhatsApp বাটন চাপুন।','নাম্বার নিজে থেকেই সঠিক ফরম্যাটে (+৮৮) খুলবে।'],tip:'নাম্বারটি সঠিকভাবে লিখলেই বাটন কাজ করবে।',stat:function(){return '';}},
+{id:'add_customer',sec:'filesSection',icon:'📁',name:'অ্যাড কাস্টমার',re:/(অ্যাড|এড|এ্যাড|add).*কাস্টো?মার|ফাইল|শিট|নতুন কাস্টো?মার|স্ট্যাটাস/,
+ about:'খুচরা কাস্টমার ও অর্ডারের এন্ট্রি ফাইল/শিট আকারে সাজিয়ে রাখার মূল অপশন।',
+ steps:['হোম থেকে "অ্যাড কাস্টমার" খুলুন ও নিচের ➕ বাটনে নতুন ফাইল বানান।','ফাইল খুলে তারিখ, নাম, নাম্বার, অর্ডার স্ট্যাটাস, মূল্য, ডেলিভারি চার্জ ও পরিমাণ দিন।','ফলোআপ ও ফিডব্যাকের তারিখ এবং সম্পূর্ণ ঠিকানা লিখুন।','"অর্ডার যুক্ত করুন" চাপুন। ভুল হলে এডিট/ডিলিট করুন।'],
+ tip:'মূল্য ও ডেলিভারি চার্জ আলাদা ঘরে দিন — মাসিক রিপোর্টে চার্জ বাদে আসল টাকা আসবে।',
+ stat:function(){var s=sheetsInfo();return '📁 এখন ফাইল: <b>'+bn(s.f)+'</b>টি, মোট অর্ডার: <b>'+bn(s.o)+'</b>টি';}}
+];
+
+function topicHtml(t){
+  var h='<h4>'+t.icon+' '+esc(t.name)+'</h4><div>'+esc(t.about)+'</div><div style="margin-top:6px"><b>ধাপে ধাপে:</b></div><ol class="jf-steps">';
+  t.steps.forEach(function(s){h+='<li>'+esc(s)+'</li>';});
+  h+='</ol><div class="jf-box">💡 '+esc(t.tip)+'</div>';
+  var st=t.stat?t.stat():'';if(st)h+='<div class="jf-box">'+st+'</div>';
+  if(t.sec)h+='<button class="jf-mini jf-open jf-kbtn" data-jfopen="'+t.sec+'" data-jftitle="'+esc(t.name)+'">▶ এখনই খুলুন</button>';
+  h+='<button class="jf-mini jf-ask2 jf-kbtn" data-ask="সব অপশনের গাইড">📖 সব অপশন</button>';
+  return h;
+}
+function overviewHtml(){
+  var h='<h4>📖 Jago Food অ্যাপের সব অপশন</h4><div>যেকোনো অপশনে চাপ দিন — আমি বুঝিয়ে দেব:</div><div style="margin-top:6px">';
+  KB.forEach(function(t){if(['contact','export','dark','sync','backup'].indexOf(t.id)>=0)return;h+='<button class="jf-mini jf-kbtn" data-ask="'+esc(t.name)+' কিভাবে ব্যবহার করব?">'+t.icon+' '+esc(t.name)+'</button>';});
+  h+='</div><div class="jf-box">আরও জিজ্ঞেস করুন: ডার্ক মোড, ক্লাউড সিঙ্ক, ব্যাকআপ, প্রিন্ট/PDF/Excel, কল-হোয়াটসঅ্যাপ।<br>কাস্টমারের নাম, নাম্বার, মাস বা "আজকের ফলোআপ" লিখলে হিসাবও দেখাব।</div>';
+  return h;
+}
+
+var HOW=/কিভাবে|কীভাবে|কি করে|কী করে|কেমনে|ব্যবহার|অপশন|ফিচার|বিশেষত্ব|কী কাজ|কি কাজ|কাজ কী|কাজ কি|এটা কী|এটা কি|মানে|কোথায়|বুঝিয়ে|শিখিয়ে|গাইড|কেন আছে|কীসের|কিসের|how|guide|feature|option|what is/;
+var ALL=/সব (অপশন|ফিচার)|অ্যাপ(স|ের)? (সম্পর্কে|বিষয়ে|কী|কি)|অ্যাপের বিষয়|কী কী আছে|কি কি আছে|কি কি পারো|কী কী পারো|কি কি পার|কী কী পার|^(help|সাহায্য|হেল্প|\?)$/;
+
+window.jfKB=function(raw){
+  var q=toEn(raw).toLowerCase().trim();
+  if(!q)return null;
+  if(/\d{7,}/.test(q.replace(/[\s-]/g,'')))return null;
+  if(ALL.test(q))return overviewHtml();
+  if(!HOW.test(q))return null;
+  for(var i=0;i<KB.length;i++){if(KB[i].re.test(q))return topicHtml(KB[i]);}
+  return overviewHtml();
+};
+
+/* ---------- UI সংযোজন ---------- */
+function $(id){return document.getElementById(id);}
+var home=$('homeView'),grid=document.querySelector('.app-grid-menu');
+if(!home||!grid)return;
+
+/* গুগল ফন্ট (অনলাইনে থাকলে) */
+var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap';document.head.appendChild(lk);
+
+/* শুভেচ্ছা + পরিসংখ্যান */
+var MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function greet(){var h=new Date().getHours();return h<5?'শুভ রাত্রি':h<12?'শুভ সকাল':h<15?'শুভ দুপুর':h<18?'শুভ বিকাল':h<20?'শুভ সন্ধ্যা':'শুভ রাত্রি';}
+var top=document.createElement('div');
+top.innerHTML='<div class="jf-hello"><b id="jfGreet"></b><small id="jfDate"></small></div>'+
+ '<div class="jf-askbar" id="jfAskBar"><span>🤖 অ্যাপের যেকোনো অপশন বা কাস্টমার সম্পর্কে AI-কে জিজ্ঞেস করুন</span><b>জিজ্ঞেস করুন</b></div>'+
+ '<input id="jfHSearch" class="jf-hsearch" type="text" placeholder="🔍 অপশন খুঁজুন (যেমন: পেন্ডিং, রিপোর্ট, দাম)..." autocomplete="off">';
+home.insertBefore(top,grid);
+function upd(){
+  var s=sheetsInfo(),set=function(id,v){var e=$(id);v=bn(v);if(e&&e.textContent!==v)e.textContent=v;};
+  set('jfsF',s.f);set('jfsO',s.o);var se=$('jfsS'),sv='৳ '+bn(Math.round(s.s).toLocaleString('en-IN'));if(se&&se.textContent!==sv)se.textContent=sv;set('jfsP',cnt(D().pendingCustomers));
+  var d=new Date();$('jfGreet').textContent=greet()+' 👋';$('jfDate').textContent=bn(d.getDate())+' '+MONTHS[d.getMonth()]+' '+bn(d.getFullYear());
+}
+upd();setInterval(upd,2000);
+
+$('jfAskBar').onclick=function(){var c=[].slice.call(document.querySelectorAll('.app-menu-card')).filter(function(x){return /AI সহকারী/.test(x.textContent);})[0];if(c)c.click();};
+$('jfHSearch').addEventListener('input',function(){
+  var v=this.value.trim().toLowerCase();
+  [].forEach.call(grid.children,function(c){c.style.display=(!v||c.textContent.toLowerCase().indexOf(v)>=0)?'':'none';});
+});
+
+/* অপশন খোলার বাটন (AI উত্তরের ভেতর) */
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-jfopen]');if(!b)return;
+  e.preventDefault();var id=b.getAttribute('data-jfopen'),t=b.getAttribute('data-jftitle')||'';
+  if(id==='jfDashSection'||id==='jfKhataSection'){
+    var c=[].slice.call(document.querySelectorAll('.app-menu-card')).filter(function(x){return x.textContent.indexOf(t)>=0;})[0];if(c)c.click();
+  }else if(typeof openSection==='function'){openSection(id,t);}
+});
+
+/* প্রতিটি অপশনে ❓ সাহায্য বাটন */
+var hdr=document.querySelector('.brand-header'),ht=$('headerTitle');
+var hb=document.createElement('button');hb.className='jf-help';hb.textContent='❓ গাইড';hdr.appendChild(hb);
+function syncHelp(){
+  var t=(ht.textContent||'').trim(),isHome=(t==='Jago Food'||/AI সহকারী/.test(t));
+  hb.style.display=isHome?'none':'block';
+  if(!isHome)hb.setAttribute('data-ask',t+' কিভাবে ব্যবহার করব?');
+}
+new MutationObserver(syncHelp).observe(ht,{childList:true,characterData:true,subtree:true});syncHelp();
+
+/* AI পেজে অ্যাপ-টপিক চিপ */
+var chat=$('jfChat');
+if(chat){
+  var row=document.createElement('div');row.className='jf-chips';
+  ['📖 সব অপশনের গাইড','অ্যাড কাস্টমার কিভাবে করব','পাইকারি কাস্টমার কিভাবে অ্যাড করব','পেন্ডিং কিভাবে ব্যবহার করব','কনফার্ম ফাইল কী','ব্যাকআপ কিভাবে নেব','প্রিন্ট PDF Excel কিভাবে'].forEach(function(c){
+    var b=document.createElement('button');b.className='jf-chip';b.textContent=c;b.setAttribute('data-ask',c.replace('📖 ',''));row.appendChild(b);});
+  chat.parentNode.insertBefore(row,chat);
+  var inp=$('jfInput');if(inp)inp.placeholder='নাম / নাম্বার / মাস / অ্যাপের যেকোনো অপশন (যেমন: পেন্ডিং কিভাবে অ্যাড করব?)';
+}
+
+/* টোস্ট বার্তা ও অনলাইন/অফলাইন */
+var toast=document.createElement('div');toast.className='jf-toast';document.body.appendChild(toast);
+window.jfToast=function(m){toast.textContent=m;toast.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){toast.classList.remove('on');},2600);};
+window.addEventListener('offline',function(){jfToast('⚠️ ইন্টারনেট নেই — নেট এলে সিঙ্ক হবে');});
+window.addEventListener('online',function(){jfToast('✅ অনলাইনে ফিরেছেন — সিঙ্ক চালু');});
+
+/* ফুটার */
+var ft=document.createElement('div');ft.className='jf-footer';ft.innerHTML='🌶️ Jago Food Pro • ক্লাউড মসলা ব্যবসা ম্যানেজমেন্ট সিস্টেম';
+document.querySelector('.container').appendChild(ft);
+})();
+</script>
+
+
+<!-- ===== ডেলিভারি ট্র্যাকার (পার্সেল কতটুকু গেছে) ===== -->
+<style>
+.jt{background:var(--bg-color);border:1px solid var(--border-color);border-radius:14px;padding:12px;margin-top:10px}
+.jt-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:10px}
+.jt-pct{font-weight:700;color:var(--primary-color)}
+.jt-track{position:relative;display:grid;grid-template-columns:repeat(5,1fr);text-align:center}
+.jt-track::before{content:"";position:absolute;top:15px;left:10%;width:80%;height:4px;border-radius:4px;background:var(--border-color)}
+.jt-fillbar{position:absolute;top:15px;left:10%;height:4px;border-radius:4px;background:linear-gradient(90deg,#d35400,#27ae60);transition:width .4s}
+.jt.fail .jt-fillbar{background:#e74c3c}
+.jt-step{position:relative;z-index:1;background:none;border:none;cursor:pointer;color:var(--text-color);padding:0}
+.jt-dot{width:34px;height:34px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--card-bg);border:2px solid var(--border-color);transition:.25s}
+.jt-step.done .jt-dot{background:#27ae60;border-color:#27ae60;color:#fff}
+.jt-step.cur .jt-dot{background:var(--primary-color);border-color:var(--primary-color);color:#fff;box-shadow:0 0 0 5px rgba(211,84,0,.2)}
+.jt.fail .jt-step.cur .jt-dot{background:#e74c3c;border-color:#e74c3c;box-shadow:0 0 0 5px rgba(231,76,60,.2)}
+.jt-step small{display:block;font-size:10.5px;margin-top:5px;opacity:.85}
+.jt-state{margin-top:10px;font-size:12.5px;font-weight:600}
+.jt-loc{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px}
+.jt-loc input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--input-bg);color:var(--text-color);font-size:12.5px}
+.jt-fail{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;cursor:pointer}
+.jt-fail input{width:auto}
+</style>
+<script>
+(function(){
+'use strict';
+var BNd='০১২৩৪৫৬৭৮৯';
+function bn(n){return String(n).replace(/\d/g,function(d){return BNd[d];});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var ST=[['📝','অর্ডার'],['📦','প্যাকিং'],['🚚','কুরিয়ারে'],['🛣️','পথে'],['🏠','ডেলিভারি']];
+function derive(status){return status==='Delivered'?4:status==='Shipped'?2:0;}
+function trackerHtml(st,fail,loc){
+  var pct=Math.round(st/4*100),h='<div class="jt'+(fail?' fail':'')+'"><div class="jt-head"><b>📍 ডেলিভারি ট্র্যাকার</b><span class="jt-pct">'+bn(pct)+'% গেছে</span></div><div class="jt-track"><div class="jt-fillbar" style="width:'+(st/4*80)+'%"></div>';
+  ST.forEach(function(s,i){h+='<button type="button" class="jt-step'+(i<st?' done':'')+(i===st?' cur':'')+'" data-jts="'+i+'"><div class="jt-dot">'+(i<st?'✓':s[0])+'</div><small>'+s[1]+'</small></button>';});
+  var txt=fail?'❌ ডেলিভারি হয়নি / ফেরত':(st===4?'✅ ডেলিভারি সম্পন্ন হয়েছে':'🕒 চলমান — এখন: '+ST[st][1]);
+  h+='</div><div class="jt-state">'+txt+'</div><div class="jt-loc">📌<input type="text" class="jt-locin" placeholder="বর্তমান অবস্থান (যেমন: ঢাকা হাব / কুরিয়ার অফিস / গ্রাহকের এলাকা)" value="'+esc(loc||'')+'"></div>'+
+     '<label class="jt-fail"><input type="checkbox" class="jt-failin"'+(fail?' checked':'')+'> ডেলিভারি হয়নি / ফেরত এসেছে</label></div>';
+  return h;
+}
+
+/* ---------- ১) এন্ট্রি ফর্মে ট্র্যাকার ---------- */
+var form=document.getElementById('sheetForm'),sel=document.getElementById('orderStatus');
+var F={stage:0,fail:false,loc:'',touched:false},wrap=null;
+function draw(){if(wrap)wrap.innerHTML=trackerHtml(F.stage,F.fail,F.loc);}
+if(form&&sel){
+  var grp=sel.closest('.form-group');wrap=document.createElement('div');wrap.className='form-group';
+  grp.parentNode.insertBefore(wrap,grp.nextSibling);F.stage=derive(sel.value);draw();
+  wrap.addEventListener('click',function(e){var b=e.target.closest('[data-jts]');if(!b)return;F.stage=+b.getAttribute('data-jts');F.fail=false;F.touched=true;draw();});
+  wrap.addEventListener('input',function(e){if(e.target.classList.contains('jt-locin'))F.loc=e.target.value;});
+  wrap.addEventListener('change',function(e){if(e.target.classList.contains('jt-failin')){F.fail=e.target.checked;draw();}});
+  sel.addEventListener('change',function(){if(!F.touched){F.stage=derive(sel.value);draw();}});
+  form.addEventListener('reset',function(){setTimeout(function(){F={stage:derive(sel.value),fail:false,loc:'',touched:false};draw();},0);});
+  document.addEventListener('submit',function(e){
+    if(e.target!==form)return;
+    var sid=activeSheetId,snap={stage:F.stage,fail:F.fail,loc:F.loc},nm=document.getElementById('name').value,no=document.getElementById('number').value;
+    setTimeout(function(){
+      try{var arr=jagoAppData.sheets[sid]&&jagoAppData.sheets[sid].data;
+        if(arr&&arr.length){var it=arr[arr.length-1];if(it.name===nm&&it.number===no){it.trackStage=snap.stage;it.trackFail=snap.fail;it.trackLoc=snap.loc;saveToCloud();}}}catch(err){console.warn(err);}
+      F={stage:derive(sel.value),fail:false,loc:'',touched:false};draw();
+    },0);
+  },true);
+}
+
+/* ---------- ২) কনফার্ম ফাইলের প্রতিটি কার্ডে ট্র্যাকার ---------- */
+var box=document.getElementById('confirmCardContainer');
+function rowOf(card){var b=card.querySelector('.edit-row-btn'),m=b&&(b.getAttribute('onclick')||'').match(/\((\d+)\)/);return m?+m[1]:-1;}
+function getItem(i){try{return jagoAppData.sheets[activeSheetId].data[i];}catch(e){return null;}}
+function paint(card){
+  var i=rowOf(card),it=getItem(i);if(!it)return;
+  var st=typeof it.trackStage==='number'?it.trackStage:derive(it.orderStatus),old=card.querySelector('.jt');
+  var d=document.createElement('div');d.innerHTML=trackerHtml(st,!!it.trackFail,it.trackLoc);
+  if(old)old.replaceWith(d.firstChild);else{var info=card.querySelector('.confirm-card-info');if(info)info.appendChild(d.firstChild);}
+}
+function paintAll(){[].forEach.call(box.querySelectorAll('.confirm-card-item'),paint);}
+if(box){
+  new MutationObserver(paintAll).observe(box,{childList:true});paintAll();
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('[data-jts]');if(!b)return;
+    var card=b.closest('.confirm-card-item'),it=getItem(rowOf(card));if(!it)return;
+    var s=+b.getAttribute('data-jts');it.trackStage=s;it.trackFail=false;
+    if(s===4)it.orderStatus='Delivered';else if(s>=2&&(it.orderStatus==='Confirmed'||it.orderStatus==='Pending'||it.orderStatus==='Delivered'))it.orderStatus='Shipped';
+    saveToCloud();if(typeof renderConfirmSheetTable==='function')renderConfirmSheetTable();
+    if(window.jfToast)jfToast(s===4?'✅ ডেলিভারি সম্পন্ন':'📍 অবস্থা: '+ST[s][1]);
+  });
+  box.addEventListener('change',function(e){
+    var card=e.target.closest('.confirm-card-item'),it=card&&getItem(rowOf(card));if(!it)return;
+    if(e.target.classList.contains('jt-locin')){it.trackLoc=e.target.value;saveToCloud();if(window.jfToast)jfToast('📌 অবস্থান সেভ হয়েছে');}
+    if(e.target.classList.contains('jt-failin')){it.trackFail=e.target.checked;if(typeof it.trackStage!=='number')it.trackStage=derive(it.orderStatus);saveToCloud();paint(card);}
+  });
+}
+})();
+</script>
+
+
+<!-- ===== পেন্ডিং পার্সেল + ক্যানসেল পার্সেল (নতুন মেইন অপশন) ===== -->
+<style>
+.promo-display-box{display:none!important}
+.pp-top{display:flex;gap:8px;margin-bottom:12px}.pp-top input{flex:1}
+.pp-form{background:var(--bg-color);border:1px solid var(--border-color);border-radius:16px;padding:14px;margin-bottom:14px;display:none}
+.pp-form.on{display:block}
+.pp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.pp-form input,.pp-form select{width:100%;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--input-bg);color:var(--text-color);font-size:13px}
+.pp-form label{font-size:11.5px;opacity:.8;display:block;margin-bottom:3px}
+.pp-card{background:var(--card-bg);border:1px solid var(--border-color);border-left:5px solid #f39c12;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 8px 20px -14px rgba(0,0,0,.45)}
+.pp-card.cx{border-left-color:#e74c3c}
+.pp-card h4{margin:0 0 4px;font-size:15px}.pp-meta{font-size:12.5px;line-height:1.7;opacity:.9}
+.pp-file{display:inline-block;background:rgba(211,84,0,.12);color:var(--primary-color);border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:700;margin-top:4px}
+.pp-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pp-btn{border:none;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;color:#fff;cursor:pointer}
+.pp-next{background:linear-gradient(135deg,#d35400,#f39c12);flex:1}.pp-ok{background:linear-gradient(135deg,#1e8449,#27ae60);flex:1}
+.pp-cx{background:#e74c3c}.pp-back{background:#7f8c8d}.pp-mid{background:#2980b9}
+.pp-empty{text-align:center;padding:34px 10px;opacity:.7}
+.pp-count{font-size:12px;opacity:.75;margin-bottom:8px}
+</style>
+<script>
+(function(){
+'use strict';
+var BNd='০১২৩৪৫৬৭৮৯';
+function bn(n){return String(n).replace(/\d/g,function(d){return BNd[d];});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(m){if(window.jfToast)jfToast(m);}
+function arr(k){if(!Array.isArray(jagoAppData[k]))jagoAppData[k]=[];return jagoAppData[k];}
+var STEPS=[['📝','পেন্ডিং'],['📦','প্যাকিং'],['🚚','কুরিয়ারে'],['🛣️','পথে'],['✅','কনফার্ম']];
+var NEXT=['প্যাকিং শুরু','কুরিয়ারে দিন','পথে পাঠান','ডেলিভারি কনফার্ম ও ফাইলে সেভ'];
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function stepper(st){
+  var h='<div class="jt" style="margin-top:10px"><div class="jt-head"><b>📍 ধাপে ধাপে অবস্থা</b><span class="jt-pct">'+bn(Math.round(st/4*100))+'%</span></div><div class="jt-track"><div class="jt-fillbar" style="width:'+(st/4*80)+'%"></div>';
+  STEPS.forEach(function(s,i){h+='<button type="button" class="jt-step'+(i<st?' done':'')+(i===st?' cur':'')+'" data-pps="'+i+'"><div class="jt-dot">'+(i<st?'✓':s[0])+'</div><small>'+s[1]+'</small></button>';});
+  return h+'</div></div>';
+}
+function fileName(id){var s=(jagoAppData.sheets||{})[id];return s?s.name:'(ফাইল পাওয়া যায়নি)';}
+
+/* ---------- সেকশন তৈরি ---------- */
+var ref=document.getElementById('followupSection'),par=ref.parentNode;
+function mk(id,html){var d=document.createElement('div');d.id=id;d.className='content-section';d.style.display='none';d.innerHTML=html;par.appendChild(d);return d;}
+var P=mk('jfPendParcel',
+'<div class="pp-top"><input id="ppSearch" type="text" placeholder="🔍 নাম বা নাম্বার দিয়ে খুঁজুন..."><button class="pp-btn pp-next" id="ppAddBtn" style="flex:none">➕ নতুন</button></div>'+
+'<div class="pp-form" id="ppForm"><div class="pp-row"><div><label>📁 কোন ফাইলে সেভ হবে</label><select id="ppFile"></select></div><div><label>তারিখ</label><input type="date" id="ppDate"></div></div>'+
+'<div class="pp-row"><div><label>নাম</label><input id="ppName" placeholder="কাস্টমারের নাম"></div><div><label>মোবাইল</label><input id="ppNum" type="tel" placeholder="ফোন নম্বর"></div></div>'+
+'<div class="pp-row"><div><label>পরিমাণ</label><input id="ppQty" placeholder="পরিমাণ/কেজি"></div><div><label>মূল্য ৳</label><input id="ppPrice" type="number" placeholder="টাকা"></div></div>'+
+'<div class="pp-row"><div><label>ডেলিভারি চার্জ ৳</label><input id="ppDc" type="number" placeholder="০"></div><div><label>ফলোআপ তারিখ</label><input id="ppFu" type="date"></div></div>'+
+'<div style="margin-bottom:8px"><label>ঠিকানা</label><input id="ppAddr" placeholder="সম্পূর্ণ ঠিকানা"></div>'+
+'<button class="pp-btn pp-ok" id="ppSave" style="width:100%">পেন্ডিং পার্সেল সেভ করুন</button></div>'+
+'<div class="pp-count" id="ppCount"></div><div id="ppList"></div>');
+var C=mk('jfCancelParcel','<div class="pp-top"><input id="cxSearch" type="text" placeholder="🔍 ক্যানসেল পার্সেল খুঁজুন..."></div><div class="pp-count" id="cxCount"></div><div id="cxList"></div>');
+
+/* ---------- রেন্ডার ---------- */
+function renderPP(){
+  var sel=document.getElementById('ppFile'),cur=sel.value,sh=jagoAppData.sheets||{},ids=Object.keys(sh),h='';
+  ids.forEach(function(id){h+='<option value="'+esc(id)+'">'+esc(sh[id].name)+'</option>';});
+  sel.innerHTML=h||'<option value="">— আগে "অ্যাড কাস্টমার" থেকে ফাইল বানান —</option>';if(cur&&sh[cur])sel.value=cur;
+  var q=document.getElementById('ppSearch').value.toLowerCase(),list=arr('pendingParcels'),out='',n=0;
+  list.forEach(function(p,i){
+    if(q&&(p.name||'').toLowerCase().indexOf(q)<0&&(p.number||'').indexOf(q)<0)return;n++;
+    var st=p.stage||0;
+    out+='<div class="pp-card"><h4>'+n+'. '+esc(p.name)+'</h4><div class="pp-meta">📞 '+esc(p.number)+' &nbsp;|&nbsp; 🛒 '+esc(p.date)+'<br>পরিমাণ: '+esc(p.poriman)+' | মূল্য: ৳'+esc(p.price)+' (ডেলিভারি: ৳'+esc(p.deliveryCharge||0)+')<br>📍 '+esc(p.address||'ঠিকানা নেই')+(p.followupDate?'<br>ফলোআপ: '+esc(p.followupDate):'')+'<br><span class="pp-file">📁 সেভ হবে: '+esc(fileName(p.sheetId))+'</span></div>'+stepper(st)+
+    '<div class="pp-btns">'+(st>0?'<button class="pp-btn pp-back" data-ppback="'+i+'">◀ পিছনে</button>':'')+
+    '<button class="pp-btn '+(st>=3?'pp-ok':'pp-next')+'" data-ppnext="'+i+'">'+(st>=3?'✅ ':'▶ ')+NEXT[Math.min(st,3)]+'</button>'+
+    '<a class="pp-btn pp-mid" style="text-decoration:none" href="tel:'+esc(p.number)+'">📞 কল</a><button class="pp-btn pp-cx" data-ppcx="'+i+'">✖ ক্যানসেল</button></div></div>';
+  });
+  document.getElementById('ppList').innerHTML=out||'<div class="pp-empty">📦<br>কোনো পেন্ডিং পার্সেল নেই</div>';
+  document.getElementById('ppCount').textContent='মোট পেন্ডিং পার্সেল: '+bn(list.length)+' টি';
+}
+function renderCX(){
+  var q=document.getElementById('cxSearch').value.toLowerCase(),list=arr('cancelledParcels'),out='',n=0;
+  list.forEach(function(p,i){
+    if(q&&(p.name||'').toLowerCase().indexOf(q)<0&&(p.number||'').indexOf(q)<0)return;n++;
+    out+='<div class="pp-card cx"><h4>'+n+'. '+esc(p.name)+'</h4><div class="pp-meta">📞 '+esc(p.number)+' &nbsp;|&nbsp; 🛒 '+esc(p.date)+'<br>পরিমাণ: '+esc(p.poriman)+' | মূল্য: ৳'+esc(p.price)+'<br>📍 '+esc(p.address||'ঠিকানা নেই')+'<br>❌ ক্যানসেলের তারিখ: '+esc(p.cancelledAt||'')+(p.reason?'<br>কারণ: '+esc(p.reason):'')+'<br><span class="pp-file">📁 '+esc(fileName(p.sheetId))+'</span></div>'+
+    '<div class="pp-btns"><button class="pp-btn pp-next" data-cxres="'+i+'">↩️ আবার পেন্ডিংয়ে নিন</button><button class="pp-btn pp-cx" data-cxdel="'+i+'">🗑️ মুছুন</button></div></div>';
+  });
+  document.getElementById('cxList').innerHTML=out||'<div class="pp-empty">🚫<br>কোনো ক্যানসেল পার্সেল নেই</div>';
+  document.getElementById('cxCount').textContent='মোট ক্যানসেল: '+bn(list.length)+' টি';
+}
+
+/* ---------- কাজ ---------- */
+function confirmParcel(i){
+  var p=arr('pendingParcels')[i];if(!p)return;
+  var sh=(jagoAppData.sheets||{})[p.sheetId];
+  if(!sh){alert('যে ফাইলে সেভ হওয়ার কথা ছিল সেটি পাওয়া যায়নি। নতুন ফাইল বানিয়ে আবার চেষ্টা করুন।');return;}
+  if(!confirm(p.name+' এর পার্সেল ডেলিভারি কনফার্ম করে "'+sh.name+'" ফাইলে সেভ করবেন?'))return;
+  if(!Array.isArray(sh.data))sh.data=[];
+  var rp=document.getElementById('repeatParcel'),rc=document.getElementById('repeatCustomer');
+  sh.data.push({date:p.date,name:p.name,number:p.number,orderStatus:'Delivered',price:p.price,deliveryCharge:p.deliveryCharge||'0',poriman:p.poriman,
+    repeatParcel:rp?rp.options[0].value:'No',repeatCustomer:rc?rc.options[0].value:'No',followupDate:p.followupDate||'',feedbackDate:'',address:p.address||'',trackStage:4,trackFail:false,trackLoc:'ডেলিভারি সম্পন্ন'});
+  arr('pendingParcels').splice(i,1);saveToCloud();renderPP();toast('✅ কনফার্ম হয়েছে — "'+sh.name+'" ফাইলে সেভ হয়েছে');
+}
+document.getElementById('ppAddBtn').onclick=function(){document.getElementById('ppForm').classList.toggle('on');document.getElementById('ppDate').value=document.getElementById('ppDate').value||today();};
+document.getElementById('ppSave').onclick=function(){
+  var g=function(id){return document.getElementById(id).value.trim();};
+  if(!g('ppFile')){alert('আগে "অ্যাড কাস্টমার" থেকে একটি ফাইল বানান।');return;}
+  if(!g('ppName')||!g('ppNum')||!g('ppPrice')){alert('নাম, মোবাইল ও মূল্য দিন।');return;}
+  arr('pendingParcels').push({id:Date.now(),sheetId:g('ppFile'),date:g('ppDate')||today(),name:g('ppName'),number:g('ppNum'),poriman:g('ppQty')||'-',price:g('ppPrice'),deliveryCharge:g('ppDc')||'0',followupDate:g('ppFu'),address:g('ppAddr'),stage:0});
+  ['ppName','ppNum','ppQty','ppPrice','ppDc','ppFu','ppAddr'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('ppForm').classList.remove('on');saveToCloud();renderPP();toast('📦 পেন্ডিং পার্সেল যুক্ত হয়েছে');
+};
+P.addEventListener('click',function(e){
+  var t=e.target.closest('[data-ppnext],[data-ppback],[data-ppcx],[data-pps]');if(!t)return;
+  var l=arr('pendingParcels'),i;
+  if(t.hasAttribute('data-ppnext')){i=+t.getAttribute('data-ppnext');if(l[i].stage>=3)confirmParcel(i);else{l[i].stage=(l[i].stage||0)+1;saveToCloud();renderPP();}}
+  else if(t.hasAttribute('data-ppback')){i=+t.getAttribute('data-ppback');l[i].stage=Math.max(0,(l[i].stage||0)-1);saveToCloud();renderPP();}
+  else if(t.hasAttribute('data-ppcx')){i=+t.getAttribute('data-ppcx');var r=prompt('ক্যানসেলের কারণ (ঐচ্ছিক):','');if(r===null)return;
+    var p=l.splice(i,1)[0];p.cancelledAt=today();p.reason=r;arr('cancelledParcels').push(p);saveToCloud();renderPP();toast('✖ "ক্যানসেল পার্সেল" অপশনে সরানো হয়েছে');}
+  else if(t.hasAttribute('data-pps')){var c=t.closest('.pp-card'),idx=[].indexOf.call(P.querySelectorAll('.pp-card'),c),k=0,vis=[];
+    var q=document.getElementById('ppSearch').value.toLowerCase();l.forEach(function(p,j){if(!q||(p.name||'').toLowerCase().indexOf(q)>=0||(p.number||'').indexOf(q)>=0)vis.push(j);});
+    i=vis[idx];var s=+t.getAttribute('data-pps');if(s>=4)confirmParcel(i);else{l[i].stage=s;saveToCloud();renderPP();}}
+});
+C.addEventListener('click',function(e){
+  var t=e.target.closest('[data-cxres],[data-cxdel]');if(!t)return;var l=arr('cancelledParcels'),i;
+  if(t.hasAttribute('data-cxres')){i=+t.getAttribute('data-cxres');var p=l.splice(i,1)[0];delete p.cancelledAt;delete p.reason;p.stage=0;arr('pendingParcels').push(p);saveToCloud();renderCX();toast('↩️ আবার পেন্ডিংয়ে নেওয়া হয়েছে');}
+  else{i=+t.getAttribute('data-cxdel');if(confirm('স্থায়ীভাবে মুছে ফেলবেন?')){l.splice(i,1);saveToCloud();renderCX();}}
+});
+document.getElementById('ppSearch').oninput=renderPP;document.getElementById('cxSearch').oninput=renderCX;
+
+/* ---------- মেইন পেজে ২টি নতুন কার্ড ---------- */
+var grid=document.querySelector('.app-grid-menu'),anchor=[].slice.call(grid.children).filter(function(c){return /কনফার্ম পেন্ডিং কাস্টোমার/.test(c.textContent);})[0];
+function card(id,title,icon,cls){var d=document.createElement('div');d.className='app-menu-card';d.setAttribute('onclick',"openSection('"+id+"','"+title+"')");d.innerHTML='<div class="app-icon-bubble '+cls+'">'+icon+'</div><div class="app-menu-title">'+title+'</div>';return d;}
+var c1=card('jfPendParcel','পেন্ডিং পার্সেল','📦','bubble-orange'),c2=card('jfCancelParcel','ক্যানসেল পার্সেল','🚫','bubble-red');
+if(anchor){grid.insertBefore(c1,anchor.nextSibling);grid.insertBefore(c2,c1.nextSibling);}else{grid.appendChild(c1);grid.appendChild(c2);}
+
+/* openSection-এ নতুন সেকশন রেন্ডার (আগের ফাংশন অক্ষত) */
+var _os=window.openSection;
+window.openSection=function(id,t){_os(id,t);if(id==='jfPendParcel')renderPP();if(id==='jfCancelParcel')renderCX();};
+
+/* ক্লাউড থেকে নতুন তালিকাগুলো লোড (পুরোনো লোডার এগুলো চেনে না) */
+db.collection("app_data").doc(docId).onSnapshot(function(doc){
+  if(!doc.exists)return;var d=doc.data();
+  jagoAppData.pendingParcels=d.pendingParcels||[];jagoAppData.cancelledParcels=d.cancelledParcels||[];
+  if(P.style.display==='block')renderPP();if(C.style.display==='block')renderCX();
+});
+
+/* AI জ্ঞানভান্ডারে নতুন দুই অপশন */
+var _kb=window.jfKB;
+window.jfKB=function(raw){
+  var q=String(raw||'').toLowerCase();
+  if(/পার্সেল|পারসেল|parcel/.test(q)&&/কিভাবে|কীভাবে|কি করে|অপশন|কী|কি|কাজ|গাইড|বুঝিয়ে/.test(q)){
+    var cx=/ক্যানসেল|কেনচেল|বাতিল|cancel/.test(q);
+    return cx?'<h4>🚫 ক্যানসেল পার্সেল</h4><div>পেন্ডিং পার্সেল থেকে "✖ ক্যানসেল" চাপলে পার্সেল এখানে জমা হয় (কারণসহ)।</div><div class="jf-box">💡 ভুলে ক্যানসেল হলে "↩️ আবার পেন্ডিংয়ে নিন" দিয়ে ফিরিয়ে আনুন। এখন ক্যানসেল: <b>'+bn(cnt2('cancelledParcels'))+' টি</b></div><button class="jf-mini jf-open jf-kbtn" data-jfopen="jfCancelParcel" data-jftitle="ক্যানসেল পার্সেল">▶ এখনই খুলুন</button>'
+    :'<h4>📦 পেন্ডিং পার্সেল</h4><div>যে পার্সেল এখনো ডেলিভারি হয়নি তা ধাপে ধাপে ট্র্যাক করার অপশন।</div><ol class="jf-steps"><li>"➕ নতুন" চেপে নাম, নাম্বার, মূল্য দিন ও কোন ফাইলে সেভ হবে সেটা বেছে নিন।</li><li>প্রতিবার "▶" বাটনে ধাপ এগিয়ে নিন: পেন্ডিং → প্যাকিং → কুরিয়ারে → পথে।</li><li>শেষ ধাপে "ডেলিভারি কনফার্ম" চাপলে পার্সেল আপনার বেছে নেওয়া ফাইলে নিজে থেকে সেভ হয়ে যাবে।</li><li>না হলে "✖ ক্যানসেল" চাপুন — "ক্যানসেল পার্সেল" অপশনে দেখা যাবে।</li></ol><div class="jf-box">এখন পেন্ডিং: <b>'+bn(cnt2('pendingParcels'))+' টি</b></div><button class="jf-mini jf-open jf-kbtn" data-jfopen="jfPendParcel" data-jftitle="পেন্ডিং পার্সেল">▶ এখনই খুলুন</button>';
+  }
+  return _kb?_kb(raw):null;
+};
+function cnt2(k){return Array.isArray(jagoAppData[k])?jagoAppData[k].length:0;}
+})();
+</script>
+
+</body>
+</html>
